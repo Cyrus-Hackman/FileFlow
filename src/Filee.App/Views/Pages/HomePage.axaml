@@ -18,7 +18,6 @@
       <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
       <Setter Property="RenderTransform" Value="scale(1.015)" />
     </Style>
-    <!-- The card the user selected: its outline in the accent colour; the Delete key takes it out of the queue. -->
     <Style Selector="Border.queue-card">
       <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
@@ -33,12 +32,24 @@
     <Style Selector="PathIcon.chevron.open">
       <Setter Property="RenderTransform" Value="rotate(90deg)" />
     </Style>
+    <Style Selector="Button.qa-tile">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource SoftRadius}" />
+      <Setter Property="Padding" Value="14,12" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.qa-tile:pointerover">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource AccentFaintBrush}" />
+    </Style>
   </UserControl.Styles>
 
-  <StackPanel Spacing="22">
-    <TextBlock Classes="h1" Text="{DynamicResource home.title}" />
-
-    <!-- macOS without Accessibility permission: the drag gesture can't work yet. Gone once it is given. -->
+  <StackPanel Spacing="20">
+    <!-- macOS Accessibility notice -->
     <Border IsVisible="{Binding NeedsAccessibility}" Background="{DynamicResource AccentFaintBrush}"
             BorderBrush="{DynamicResource AccentSoftBrush}" BorderThickness="1" CornerRadius="{DynamicResource SoftRadius}" Padding="14,10">
       <DockPanel>
@@ -48,8 +59,7 @@
       </DockPanel>
     </Border>
 
-    <!-- Windows: Filee runs as administrator while Explorer doesn't. Explorer can't drop files here, use the menu or
-         have its selection read until Filee runs with normal rights again. -->
+    <!-- Windows Administrator elevation notice -->
     <Border IsVisible="{Binding IsElevated}" Background="{DynamicResource AccentFaintBrush}"
             BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1" CornerRadius="{DynamicResource SoftRadius}" Padding="14,10">
       <DockPanel>
@@ -63,22 +73,131 @@
       </DockPanel>
     </Border>
 
-    <!-- Drop zone: files dropped here open the donut toolbar at the cursor. Double-click opens file selector. -->
-    <Border x:Name="DropZone" DragDrop.AllowDrop="True" MinHeight="220"
-            Cursor="Hand" ToolTip.Tip="{DynamicResource home.drop_select}"
-            Background="{DynamicResource AccentFaintBrush}" BorderBrush="{DynamicResource AccentSoftBrush}"
-            BorderThickness="2" CornerRadius="{DynamicResource SoftRadiusLarge}" Padding="24">
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
-        <Border Width="64" Height="64" CornerRadius="999" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center">
-          <PathIcon Width="28" Height="28" Data="{StaticResource Icon.Upload}" Foreground="{DynamicResource AccentStrongBrush}" />
-        </Border>
-        <TextBlock Classes="h2" HorizontalAlignment="Center" Text="{DynamicResource home.drop_title}" />
-        <TextBlock Classes="muted" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="460"
-                   Text="{Binding DropHint}" />
-      </StackPanel>
-    </Border>
+    <!-- Welcome Hero + Drop Zone -->
+    <Grid ColumnDefinitions="1.15*,16,*" RowDefinitions="Auto">
+      <Border Grid.Column="0" Classes="card" Padding="24,22">
+        <StackPanel Spacing="12" VerticalAlignment="Center">
+          <Border HorizontalAlignment="Left" CornerRadius="999" Padding="10,4"
+                  Background="{DynamicResource SecondaryAccentFaintBrush}">
+            <TextBlock Text="FileFlow Suite" FontSize="11.5" FontWeight="SemiBold"
+                       Foreground="{DynamicResource SecondaryAccentBrush}" />
+          </Border>
+          <TextBlock Classes="h1" FontSize="26" Text="{DynamicResource home.welcome_title}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" LineHeight="21"
+                     Text="{DynamicResource home.welcome_subtitle}" />
+          <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+            <Button Classes="accent" Padding="18,10" Command="{Binding StartConversionCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Width="16" Height="16" Data="{StaticResource Icon.Convert}" />
+                <TextBlock Text="{DynamicResource home.start_conversion}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Button>
+            <Button Padding="14,10" Command="{Binding QuickCompressCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <PathIcon Width="15" Height="15" Data="{StaticResource Icon.Compress}" />
+                <TextBlock Text="{DynamicResource home.qa_compress}" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
 
-    <!-- The queue: files to convert together, in the order shown. Drag a card to change its place; the X takes it out. -->
+      <Border Grid.Column="2" x:Name="DropZone" DragDrop.AllowDrop="True" MinHeight="185"
+              Cursor="Hand" ToolTip.Tip="{DynamicResource home.drop_select}"
+              Background="{DynamicResource AccentFaintBrush}" BorderBrush="{DynamicResource AccentSoftBrush}"
+              BorderThickness="2" CornerRadius="{DynamicResource SoftRadiusLarge}" Padding="20">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+          <Border Width="54" Height="54" CornerRadius="999" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center">
+            <PathIcon Width="24" Height="24" Data="{StaticResource Icon.Upload}" Foreground="{DynamicResource AccentStrongBrush}" />
+          </Border>
+          <TextBlock Classes="h2" HorizontalAlignment="Center" Text="{DynamicResource home.drop_title}" />
+          <TextBlock Classes="caption" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="320"
+                     Text="{Binding DropHint}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Statistics Cards (Real Application Data) -->
+    <Grid ColumnDefinitions="*,12,*,12,*,12,*">
+      <Border Grid.Column="0" Classes="card" Padding="16,14">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="caption" Text="{DynamicResource home.stat_total_conversions}" />
+          <TextBlock FontSize="24" FontWeight="Bold" Text="{Binding TotalConversions}" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="2" Classes="card" Padding="16,14">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="caption" Text="{DynamicResource home.stat_files_processed}" />
+          <TextBlock FontSize="24" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Text="{Binding FilesProcessed}" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="4" Classes="card" Padding="16,14">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="caption" Text="{DynamicResource home.stat_storage_saved}" />
+          <TextBlock FontSize="24" FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}" Text="{Binding StorageSavedText}" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="6" Classes="card" Padding="16,14">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="caption" Text="{DynamicResource home.stat_failed}" />
+          <TextBlock FontSize="24" FontWeight="Bold" Foreground="{DynamicResource DangerBrush}" Text="{Binding FailedConversions}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Quick Actions -->
+    <StackPanel Spacing="10">
+      <TextBlock Classes="h2" Text="{DynamicResource home.quick_actions}" />
+      <Grid ColumnDefinitions="*,10,*,10,*,10,*,10,*">
+        <Button Grid.Column="0" Classes="qa-tile" Command="{Binding QuickConvertCommand}">
+          <StackPanel Spacing="6">
+            <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Left">
+              <PathIcon Width="16" Height="16" Data="{StaticResource Icon.Convert}" Foreground="{DynamicResource AccentStrongBrush}" />
+            </Border>
+            <TextBlock FontWeight="SemiBold" FontSize="13" Text="{DynamicResource home.qa_convert}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="caption" Text="{DynamicResource home.qa_convert_desc}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="2" Classes="qa-tile" Command="{Binding QuickCompressCommand}">
+          <StackPanel Spacing="6">
+            <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource SuccessFaintBrush}" HorizontalAlignment="Left">
+              <PathIcon Width="16" Height="16" Data="{StaticResource Icon.Compress}" Foreground="{DynamicResource SuccessBrush}" />
+            </Border>
+            <TextBlock FontWeight="SemiBold" FontSize="13" Text="{DynamicResource home.qa_compress}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="caption" Text="{DynamicResource home.qa_compress_desc}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="4" Classes="qa-tile" Command="{Binding QuickMergePdfCommand}">
+          <StackPanel Spacing="6">
+            <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource SecondaryAccentFaintBrush}" HorizontalAlignment="Left">
+              <PathIcon Width="16" Height="16" Data="{StaticResource Icon.Pdf}" Foreground="{DynamicResource SecondaryAccentBrush}" />
+            </Border>
+            <TextBlock FontWeight="SemiBold" FontSize="13" Text="{DynamicResource home.qa_merge_pdf}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="caption" Text="{DynamicResource home.qa_merge_pdf_desc}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="6" Classes="qa-tile" Command="{Binding QuickDuplicatesCommand}">
+          <StackPanel Spacing="6">
+            <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource WarningFaintBrush}" HorizontalAlignment="Left">
+              <PathIcon Width="16" Height="16" Data="{StaticResource Icon.Duplicate}" Foreground="{DynamicResource WarningBrush}" />
+            </Border>
+            <TextBlock FontWeight="SemiBold" FontSize="13" Text="{DynamicResource home.qa_duplicates}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="caption" Text="{DynamicResource home.qa_duplicates_desc}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="8" Classes="qa-tile" Command="{Binding QuickHistoryCommand}">
+          <StackPanel Spacing="6">
+            <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource SurfaceAltBrush}" HorizontalAlignment="Left">
+              <PathIcon Width="16" Height="16" Data="{StaticResource Icon.History}" Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Border>
+            <TextBlock FontWeight="SemiBold" FontSize="13" Text="{DynamicResource home.qa_history}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="caption" Text="{DynamicResource home.qa_history_desc}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </StackPanel>
+
+    <!-- Staged Queue (Collect dropped files in a list) -->
     <StackPanel x:Name="QueueArea" IsVisible="{Binding HasQueue}" Spacing="10" DragDrop.AllowDrop="True">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -87,9 +206,7 @@
         </StackPanel>
         <TextBlock Classes="h2" VerticalAlignment="Center" Text="{DynamicResource home.queue_title}" />
       </DockPanel>
-      <!-- The same hint as the merge window's: the keys of the cards, and how the files merge. -->
       <TextBlock Classes="caption" TextWrapping="Wrap" Text="{DynamicResource merge.order_hint}" IsVisible="{Binding HasQueue}" />
-      <!-- Why the last conversion of the list failed: the list keeps its files, and the notice names the ones that failed. -->
       <DockPanel IsVisible="{Binding HasQueueError}">
         <Button DockPanel.Dock="Right" Classes="ghost" Content="{DynamicResource common.close}" Command="{Binding DismissQueueErrorCommand}" />
         <TextBlock Classes="caption danger" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding QueueError}" />
@@ -115,7 +232,6 @@
                                  HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasThumbnail}" />
                     </Panel>
                   </Border>
-                  <!-- The place in the queue: the theme's accent circle, the number in its contrast colour. -->
                   <Border Width="26" Height="26" CornerRadius="999" Margin="4" Background="{DynamicResource AccentBrush}"
                           HorizontalAlignment="Left" VerticalAlignment="Top">
                     <TextBlock Text="{Binding Position}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}"
@@ -136,13 +252,17 @@
       </ItemsControl>
     </StackPanel>
 
-    <!-- Recent conversions -->
+    <!-- Recent Activity -->
     <StackPanel Spacing="10">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Classes="ghost danger" Content="{DynamicResource home.clear_history}" Command="{Binding ClearHistoryCommand}" />
-        <TextBlock Classes="h2" VerticalAlignment="Center" Text="{DynamicResource home.recent}" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <Button Classes="ghost" Content="{DynamicResource home.view_all_history}" Command="{Binding QuickHistoryCommand}" />
+          <Button Classes="ghost danger" Content="{DynamicResource home.clear_history}" Command="{Binding ClearHistoryCommand}" />
+        </StackPanel>
+        <TextBlock Classes="h2" VerticalAlignment="Center" Text="{DynamicResource home.recent_activity}" />
       </DockPanel>
       <TextBox Classes="search clearButton" Text="{Binding Search}" PlaceholderText="{DynamicResource common.search}"
+               AutomationProperties.Name="{DynamicResource common.search}"
                IsVisible="{Binding !IsEmpty}">
         <TextBox.InnerLeftContent>
           <PathIcon Width="14" Height="14" Margin="10,0,0,0" Data="{StaticResource Icon.Search}" Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -169,7 +289,6 @@
                           <TextBlock Text="{DynamicResource home.open_file}" />
                         </StackPanel>
                       </Button>
-                      <!-- Only where the system has an "Open with" dialog (Windows). -->
                       <Button Command="{Binding OpenWithCommand}" IsVisible="{Binding CanOpenWith}" Padding="8,5"
                               ToolTip.Tip="{DynamicResource home.open_with}" AutomationProperties.Name="{DynamicResource home.open_with}">
                         <PathIcon Width="13" Height="13" Data="{StaticResource Icon.OpenWith}" />
@@ -180,7 +299,6 @@
                           <TextBlock Text="{DynamicResource home.open_folder}" />
                         </StackPanel>
                       </Button>
-                      <!-- Only while every result is as the job left it: they go to the Recycle Bin / Trash. -->
                       <Button Command="{Binding UndoCommand}" IsVisible="{Binding CanUndo}" Padding="10,5" ToolTip.Tip="{DynamicResource home.undo_hint}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                           <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Undo}" />
@@ -188,14 +306,13 @@
                         </StackPanel>
                       </Button>
                     </StackPanel>
-                    <!-- The card's X: forgets this conversion, leaving its files where they are. -->
                     <Button Classes="ghost danger" Padding="8,5" Command="{Binding RemoveFromHistoryCommand}"
                             ToolTip.Tip="{DynamicResource home.remove_from_history}"
                             AutomationProperties.Name="{DynamicResource home.remove_from_history}">
                       <PathIcon Width="12" Height="12" Data="{StaticResource Icon.Close}" />
                     </Button>
                   </StackPanel>
-                  <!-- The result: its picture, else its format; the corner says whether the job went well. -->
+
                   <Panel DockPanel.Dock="Left" Width="42" Height="42" Margin="0,0,12,0">
                     <Border CornerRadius="{DynamicResource SoftRadiusSmall}" ClipToBounds="True" Background="{DynamicResource AccentSoftBrush}">
                       <Panel>
@@ -227,12 +344,23 @@
                       </Panel>
                     </Border>
                   </Panel>
-                  <StackPanel VerticalAlignment="Center">
-                    <TextBlock FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+
+                  <StackPanel VerticalAlignment="Center" Spacing="3">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBlock Classes="caption" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" MaxWidth="420" />
+                      <TextBlock FontWeight="SemiBold" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" MaxWidth="340" />
+                      <Border Classes="badge" IsVisible="{Binding HasFormatFlow}">
+                        <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding FormatFlowText}" />
+                      </Border>
+                      <Border Classes="status" Classes.ok="{Binding !HasErrors}" Classes.danger="{Binding HasErrors}">
+                        <TextBlock Text="{Binding StatusLabel}" />
+                      </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Classes="caption" Text="{Binding Title}" TextTrimming="CharacterEllipsis" MaxWidth="280" />
                       <TextBlock Classes="caption" Text="·" />
                       <TextBlock Classes="caption" Text="{Binding Time}" />
+                      <TextBlock Classes="caption" Text="·" IsVisible="{Binding HasOutputSize}" />
+                      <TextBlock Classes="caption" Text="{Binding OutputSizeText}" IsVisible="{Binding HasOutputSize}" />
                     </StackPanel>
                   </StackPanel>
                 </DockPanel>
@@ -240,7 +368,6 @@
                 <TextBlock Classes="caption" Margin="54,0,0,0" TextWrapping="Wrap" Text="{Binding UndoneText}" IsVisible="{Binding IsUndone}" />
                 <TextBlock Classes="caption danger" Margin="54,0,0,0" TextWrapping="Wrap" Text="{Binding UndoError}" IsVisible="{Binding HasUndoError}" />
 
-                <!-- Failed files: the list on demand, and converting them again -->
                 <DockPanel IsVisible="{Binding HasFailures}" Margin="54,0,0,0">
                   <Button DockPanel.Dock="Right" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" Padding="10,5">
                     <StackPanel Orientation="Horizontal" Spacing="6">
