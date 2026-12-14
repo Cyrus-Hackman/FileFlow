@@ -34,6 +34,7 @@ public sealed class ThemeService(IPlatformServices platform)
     /// <summary>Curated pastel and monochrome presets offered in the Theme page.</summary>
     public static readonly IReadOnlyList<ThemePreset> Presets =
     [
+        new("fileflow", "#6957E8", "#7C6CFF"),
         new("monochrome", "#1F1E1D", "#F1EFE8"),
         new("lavender", "#7F77DD", "#BCAEE5"),
         new("peach", "#E07A70", "#F29B91"),
@@ -151,18 +152,6 @@ public sealed class ThemeService(IPlatformServices platform)
                 // Clear top-level so light/dark preset pair resolves correctly under System theme
                 SoftPalette.ClearTopLevelAccent(res);
             }
-            else if (IsDefaultBrandAccent(theme.Accent))
-            {
-                var lightDict = new ResourceDictionary();
-                var darkDict = new ResourceDictionary();
-                SoftPalette.ApplyAccent(lightDict, Color.Parse(SoftPalette.DefaultAccent));
-                SoftPalette.ApplyAccent(darkDict, Color.Parse(SoftPalette.DefaultDarkAccent));
-                ApplyCustomOverrides(lightDict, custom?.Light);
-                ApplyCustomOverrides(darkDict, custom?.Dark);
-                res.ThemeDictionaries[ThemeVariant.Light] = lightDict;
-                res.ThemeDictionaries[ThemeVariant.Dark] = darkDict;
-                SoftPalette.ClearTopLevelAccent(res);
-            }
             else
             {
                 SoftPalette.ApplyAccent(top, baseColor);
@@ -219,8 +208,4 @@ public sealed class ThemeService(IPlatformServices platform)
 
     /// <summary>Relative luminance 0..1 (sRGB approximation).</summary>
     public static double Luminance(Color c) => SoftPalette.Luminance(c);
-
-    private static bool IsDefaultBrandAccent(string? hex) =>
-        string.Equals(hex, SoftPalette.DefaultAccent, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(hex, SoftPalette.DefaultDarkAccent, StringComparison.OrdinalIgnoreCase);
 }
