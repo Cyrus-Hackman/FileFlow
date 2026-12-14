@@ -59,6 +59,9 @@ public sealed class ConversionService
     /// <summary>All jobs that are running or finished recently, newest first. UI thread only.</summary>
     public ObservableCollection<JobViewModel> Jobs { get; } = [];
 
+    /// <summary>All jobs shown in the Convert Queue page, retained after toasts auto-dismiss until cleared. UI thread only.</summary>
+    public ObservableCollection<JobViewModel> QueueJobs { get; } = [];
+
     /// <summary>Requested toast cards, including those waiting for screen space. UI thread only.</summary>
     public ObservableCollection<JobViewModel> ToastJobs { get; } = [];
 
@@ -134,6 +137,7 @@ public sealed class ConversionService
         var vm = new JobViewModel(job, _loc, _platform, Remove, RetryFailed);
         _byId[job.Id] = vm;
         Jobs.Insert(0, vm);
+        QueueJobs.Insert(0, vm);
         if (showInToast)
             ToastJobs.Insert(0, vm);
         return vm;
@@ -252,11 +256,59 @@ public sealed class ConversionService
     /// <summary>True when a source file (or folder) is still where it was.</summary>
     public static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
 
+    public void RemoveFromQueue(JobViewModel vm)
+    {
+        if (vm.IsRunning)
+            return;
+        QueueJobs.Remove(vm);
+        Remove(vm);
+    }
+
+    public void ClearCompletedQueue()
+    {
+        foreach (var done in QueueJobs.Where(j => !j.IsRunning).ToList())
+        {
+            QueueJobs.Remove(done);
+            if (!ToastJobs.Contains(done))
+                Remove(done);
+        }
+    }
+
+    public void PauseAll()
+    {
+        foreach (var job in QueueJobs.Where(j => j.CanPause))
+            job.PauseCommand.Execute(null);
+    }
+
+    public void ResumeAll()
+    {
+        foreach (var job in QueueJobs.Where(j => j.CanResume))
+            job.ResumeCommand.Execute(null);
+    }
+
+    public JobViewModel? Repeat(HistoryEntry entry)
+    {
+        var sources = entry.Sources.Where(Exists).Distinct(StringComparer.Ordinal).ToList();
+        if (sources.Count == 0)
+            return null;
+
+        Preset? preset = entry.Preset;
+        if (preset is null && !string.IsNullOrWhiteSpace(entry.PresetId))
+            preset = _store.FindPreset(entry.PresetId);
+        if (preset is null && !string.IsNullOrWhiteSpace(entry.TargetFormat))
+            preset = new Preset { TargetFormat = entry.TargetFormat.ToLowerInvariant(), Name = entry.PresetName };
+        if (preset is null)
+            return null;
+
+        return Retry(sources, preset, entry.WatchRuleId);
+    }
+
     private void RetryFailed(JobViewModel vm)
     {
         var watchRuleId = _watchJobs.GetValueOrDefault(vm.Job.Id);
         var failed = vm.FailedSources.ToList();
         Remove(vm);
+        QueueJobs.Remove(vm);
         Retry(failed, vm.Job.Preset, watchRuleId);
     }
 
@@ -330,6 +382,9 @@ public sealed class ConversionService
             if (!_byId.TryGetValue(job.Id, out var vm))
                 return;
             vm.Refresh();
+            var showToast = vm.HasErrors ? _store.Settings.NotifyOnError : _store.Settings.NotifyOnComplete;
+            if (!showToast && ToastJobs.Contains(vm))
+                ToastJobs.Remove(vm);
             var keep = vm.HasErrors ? KeepErrors : KeepSuccess;
             _toastLifetime.Finished(vm, keep, _visibleToasts.Contains(vm) || !ToastJobs.Contains(vm));
             if (!vm.HasErrors && CountSuccess(job))
