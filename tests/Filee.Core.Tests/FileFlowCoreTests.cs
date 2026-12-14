@@ -152,18 +152,18 @@ public class FileFlowCoreTests
         using var dir = new TempDir();
         var f1 = dir.File("one.png");
         var f2 = dir.File("two.png");
-        var job = new ConversionJob([f1, f2], Preset.FromId("to-jpg", "JPG"), "JPG");
+        var job = new ConversionJob([f1, f2], new Preset { Id = "to-jpg", TargetFormat = "jpg" }, "JPG");
 
         job.Pause();
         Assert.True(job.IsPaused);
-        var waitTask = job.WaitIfPausedAsync(CancellationToken.None);
+        var waitTask = job.WaitIfPausedAsync(TestContext.Current.CancellationToken);
         Assert.False(waitTask.IsCompleted);
 
         job.Resume();
         Assert.False(job.IsPaused);
         await waitTask;
 
-        job.CancelFile(f1);
+        job.CancelFile(job.Files[0]);
         Assert.True(job.Files[0].CancellationToken.IsCancellationRequested);
         Assert.False(job.Files[1].CancellationToken.IsCancellationRequested);
     }

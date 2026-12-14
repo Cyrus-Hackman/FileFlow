@@ -31,7 +31,7 @@ public class FileFlowPdfWorkspaceTests(EngineFixture fx) : IClassFixture<EngineF
         var dir = fx.NewFolder();
         var pdf = CreatePdf(dir, "sample.pdf", 3, title: "FileFlow Spec", author: "FileFlow Team");
 
-        var meta = PdfPageTools.ReadMetadata(pdf);
+        var meta = PdfPageTools.ReadMetadata(pdf, TestContext.Current.CancellationToken);
 
         Assert.Equal("FileFlow Spec", meta.Title);
         Assert.Equal("FileFlow Team", meta.Author);
@@ -48,7 +48,7 @@ public class FileFlowPdfWorkspaceTests(EngineFixture fx) : IClassFixture<EngineF
         var b = CreatePdf(dir, "partB.pdf", 3);
         var merged = Path.Combine(dir, "merged.pdf");
 
-        PdfPageTools.Merge([a, b], merged, sourceBookmarks: true);
+        PdfPageTools.Merge([a, b], merged, sourceBookmarks: true, TestContext.Current.CancellationToken);
 
         Assert.True(File.Exists(merged));
         using var doc = PdfReader.Open(merged, PdfDocumentOpenMode.Import);
@@ -63,7 +63,7 @@ public class FileFlowPdfWorkspaceTests(EngineFixture fx) : IClassFixture<EngineF
         var src = CreatePdf(dir, "book.pdf", 5);
         var outDir = Path.Combine(dir, "split_out");
 
-        var parts = PdfPageTools.Split(src, outDir, splitEvery: 2);
+        var parts = PdfPageTools.Split(src, outDir, splitEvery: 2, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(3, parts.Count);
         Assert.Equal(2, PdfPageTools.PageCount(parts[0]));
@@ -78,7 +78,7 @@ public class FileFlowPdfWorkspaceTests(EngineFixture fx) : IClassFixture<EngineF
         var src = CreatePdf(dir, "plain.pdf", 2);
         var numbered = Path.Combine(dir, "numbered.pdf");
 
-        PdfPageTools.AddPageNumbers(src, numbered);
+        PdfPageTools.AddPageNumbers(src, numbered, TestContext.Current.CancellationToken);
 
         Assert.True(File.Exists(numbered));
         Assert.True(new FileInfo(numbered).Length > 0);

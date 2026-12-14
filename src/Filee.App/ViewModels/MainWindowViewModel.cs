@@ -299,7 +299,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
             else
             {
-                CurrentPage = CreatePage(section.PageType, section.Title);
+                CurrentPage = CreatePage(section.PageType, section.Key, section.Title);
             }
             return;
         }
@@ -308,7 +308,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (item is not null)
         {
             if (ReferenceEquals(SelectedItem, item) && item.Key == "settings")
-                CurrentPage = CreatePage(SelectedSettingsSection.PageType, SelectedSettingsSection.Title);
+                CurrentPage = CreatePage(SelectedSettingsSection.PageType, SelectedSettingsSection.Key, SelectedSettingsSection.Title);
             else
                 SelectedItem = item;
         }
@@ -344,7 +344,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var section = _pendingSettingsSection ?? SelectedSettingsSection;
             _pendingSettingsSection = null;
             SetSelectedSettingsSection(section);
-            return CreatePage(section.PageType, section.Title);
+            return CreatePage(section.PageType, section.Key, section.Title);
         }
         return CreatePage(SelectedItem);
     }
@@ -375,9 +375,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     // A page that throws while it is built (its view model here, its view in ViewLocator) would otherwise be lost inside
     // the navigation's binding: the old page stayed on screen and the log said nothing (#1327).
-    private ObservableObject CreatePage(NavItem item) => CreatePage(item.PageType, item.Title);
+    private ObservableObject CreatePage(NavItem item) => CreatePage(item.PageType, item.Key, item.Title);
 
-    private ObservableObject CreatePage(Type pageType, string title)
+    private ObservableObject CreatePage(Type pageType, string key, string title)
     {
         try
         {
@@ -385,7 +385,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            _log.LogError(ex, "Could not open the {Page} page", title);
+            _log.LogError(ex, "Could not open the {Page} page", key);
             return new ErrorPageViewModel(title);
         }
     }

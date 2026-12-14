@@ -52,8 +52,9 @@ public class PageErrorTests
         RenderTests.Pump();
 
         // Picked in the navigation, as the user does: the binding that writes the selection must not swallow it.
+        vm.SelectedSettingsSection = vm.SettingsSections.Single(s => s.Key == "theme");
         var nav = window.GetVisualDescendants().OfType<ListBox>().First(l => l.Classes.Contains("nav"));
-        nav.SelectedItem = vm.Items.Single(i => i.Key == "theme");
+        nav.SelectedItem = vm.Items.Single(i => i.Key == "settings");
         RenderTests.Pump();
 
         var error = Assert.IsType<ErrorPageViewModel>(vm.CurrentPage);
