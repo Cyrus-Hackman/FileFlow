@@ -558,10 +558,7 @@ public sealed partial class PdfToolsPageViewModel : ObservableObject, IDisposabl
     {
         if (!HasLastOutput)
             return;
-        if (Directory.Exists(LastOutputPath))
-            _platform.OpenFolder(LastOutputPath);
-        else
-            _platform.OpenFolderForFile(LastOutputPath);
+        _platform.RevealInFileManager(LastOutputPath);
     }
 
     private async Task RunPdfOperationAsync(Func<CancellationToken, Task> action)
