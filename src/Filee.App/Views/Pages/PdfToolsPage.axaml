@@ -2,13 +2,288 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Filee.App.ViewModels.Pages"
              x:Class="Filee.App.Views.Pages.PdfToolsPage"
-             x:DataType="vm:PdfToolsPageViewModel">
+             x:DataType="vm:PdfToolsPageViewModel"
+             DragDrop.AllowDrop="True">
   <StackPanel Spacing="18">
-    <Border Classes="card">
-      <StackPanel Spacing="8">
-        <TextBlock Classes="h1" Text="{Binding Title}" />
-        <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+    <!-- Top PDF Workspace Header & Document Bar -->
+    <Border Classes="card" Padding="20,18">
+      <StackPanel Spacing="14">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Classes="accent" Click="OnAddPdfs">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Plus}" />
+                <TextBlock Text="{DynamicResource pdf.add_files}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding ClearAllCommand}" IsVisible="{Binding HasDocuments}" Content="{DynamicResource pdf.clear_all}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="h1" Text="{Binding Title}" />
+            <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+          </StackPanel>
+        </DockPanel>
+
+        <!-- Drop prompt when empty -->
+        <Border IsVisible="{Binding !HasDocuments}" Background="{DynamicResource SurfaceAltBrush}"
+                BorderBrush="{DynamicResource AccentSoftBrush}" BorderThickness="1"
+                CornerRadius="{DynamicResource SoftRadius}" Padding="24,20">
+          <StackPanel HorizontalAlignment="Center" Spacing="8">
+            <PathIcon Width="28" Height="28" Foreground="{DynamicResource AccentBrush}" Data="{StaticResource Icon.Pdf}" />
+            <TextBlock HorizontalAlignment="Center" FontWeight="SemiBold" Text="{DynamicResource pdf.empty_title}" />
+            <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{DynamicResource pdf.empty_hint}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <!-- Loaded Documents + Merge Controls -->
+        <StackPanel Spacing="10" IsVisible="{Binding HasDocuments}">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <CheckBox Content="{DynamicResource pdf.include_bookmarks}" IsChecked="{Binding IncludeSourceBookmarks}" />
+              <Button Classes="accent" Click="OnMergePdfs" IsEnabled="{Binding CanMerge}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Merge}" />
+                  <TextBlock Text="{DynamicResource pdf.merge_btn}" FontWeight="SemiBold" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+            <TextBlock Classes="h2" VerticalAlignment="Center" Text="{DynamicResource pdf.loaded_header}" />
+          </DockPanel>
+
+          <ItemsControl ItemsSource="{Binding Documents}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:PdfDocumentEntry">
+                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}"
+                        BorderThickness="1" CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="10,7">
+                  <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <Button Classes="subtle" Padding="8,4"
+                              Command="{Binding $parent[UserControl].((vm:PdfToolsPageViewModel)DataContext).SelectDocumentCommand}"
+                              CommandParameter="{Binding}"
+                              Content="{DynamicResource pdf.inspect}" />
+                      <Button Classes="icon" Padding="5"
+                              Command="{Binding $parent[UserControl].((vm:PdfToolsPageViewModel)DataContext).MoveDocumentUpCommand}"
+                              CommandParameter="{Binding}"
+                              AutomationProperties.Name="{DynamicResource pdf.move_up}">
+                        <PathIcon Width="11" Height="11" Data="{StaticResource Icon.ArrowUp}" />
+                      </Button>
+                      <Button Classes="icon" Padding="5"
+                              Command="{Binding $parent[UserControl].((vm:PdfToolsPageViewModel)DataContext).MoveDocumentDownCommand}"
+                              CommandParameter="{Binding}"
+                              AutomationProperties.Name="{DynamicResource pdf.move_down}">
+                        <PathIcon Width="11" Height="11" Data="{StaticResource Icon.ArrowDown}" />
+                      </Button>
+                      <Button Classes="icon danger" Padding="5"
+                              Command="{Binding $parent[UserControl].((vm:PdfToolsPageViewModel)DataContext).RemoveDocumentCommand}"
+                              CommandParameter="{Binding}"
+                              AutomationProperties.Name="{DynamicResource home.queue_remove}">
+                        <PathIcon Width="11" Height="11" Data="{StaticResource Icon.Close}" />
+                      </Button>
+                    </StackPanel>
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                      <TextBlock FontWeight="SemiBold" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="caption" Text="{Binding SummaryText}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
       </StackPanel>
     </Border>
+
+    <!-- Status / Error Banners -->
+    <Border IsVisible="{Binding HasStatus}" Background="{DynamicResource AccentFaintBrush}"
+            BorderBrush="{DynamicResource AccentSoftBrush}" BorderThickness="1"
+            CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="14,10">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="subtle" IsVisible="{Binding HasLastOutput}"
+                Command="{Binding OpenLastOutputCommand}" Content="{DynamicResource history.open_folder}" />
+        <TextBlock VerticalAlignment="Center" Text="{Binding StatusMessage}" TextWrapping="Wrap" />
+      </DockPanel>
+    </Border>
+
+    <Border IsVisible="{Binding HasError}" Background="{DynamicResource DangerFaintBrush}"
+            BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1"
+            CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="14,10">
+      <TextBlock Foreground="{DynamicResource DangerBrush}" Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+    </Border>
+
+    <!-- Active PDF Workspace: Pages, Live Preview, Metadata & Split Tools -->
+    <StackPanel Spacing="16" IsVisible="{Binding HasActiveDocument}">
+      <!-- Metadata & Split Grid -->
+      <Grid ColumnDefinitions="*,14,*">
+        <!-- PDF Metadata Card -->
+        <Border Grid.Column="0" Classes="card" Padding="18,14">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h2" Text="{DynamicResource pdf.metadata_header}" />
+            <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+              <TextBlock Grid.Row="0" Grid.Column="0" Classes="caption" Text="{DynamicResource pdf.meta_title}" />
+              <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding MetaTitle}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Row="1" Grid.Column="0" Classes="caption" Text="{DynamicResource pdf.meta_author}" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding MetaAuthor}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Row="2" Grid.Column="0" Classes="caption" Text="{DynamicResource pdf.meta_subject}" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding MetaSubject}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Row="3" Grid.Column="0" Classes="caption" Text="{DynamicResource pdf.meta_creator}" />
+              <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding MetaCreator}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Row="4" Grid.Column="0" Classes="caption" Text="{DynamicResource pdf.meta_pages}" />
+              <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding MetaPages}" />
+              <TextBlock Grid.Row="5" Grid.Column="0" Classes="caption" Text="{DynamicResource pdf.meta_version}" />
+              <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding MetaVersion}" />
+              <TextBlock Grid.Row="6" Grid.Column="0" Classes="caption" Text="{DynamicResource pdf.meta_size}" />
+              <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding MetaSize}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- Split & Stamp Tools Card -->
+        <Border Grid.Column="2" Classes="card" Padding="18,14">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="{DynamicResource pdf.split_header}" />
+            <Grid ColumnDefinitions="*,10,120">
+              <ComboBox Grid.Column="0" ItemsSource="{Binding SplitModes}" SelectedItem="{Binding SelectedSplitMode}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource pdf.split_mode_label}" />
+              <NumericUpDown Grid.Column="2" Value="{Binding SplitCount}" Minimum="1" Maximum="9999" Increment="1"
+                             IsVisible="{Binding !IsSplitRange}"
+                             AutomationProperties.Name="{DynamicResource pdf.split_count_label}" />
+            </Grid>
+            <TextBox IsVisible="{Binding IsSplitRange}" Text="{Binding SplitRangeText}"
+                     PlaceholderText="{DynamicResource pdf.split_range_placeholder}"
+                     AutomationProperties.Name="{DynamicResource pdf.split_range_placeholder}" />
+            <WrapPanel Orientation="Horizontal">
+              <Button Margin="0,0,8,6" Click="OnSplitPdf" IsEnabled="{Binding CanEditDocument}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Split}" />
+                  <TextBlock Text="{DynamicResource pdf.split_btn}" />
+                </StackPanel>
+              </Button>
+              <Button Margin="0,0,8,6" Click="OnAddPageNumbers" IsEnabled="{Binding CanEditDocument}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Layers}" />
+                  <TextBlock Text="{DynamicResource pdf.page_numbers_btn}" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Page Editor Toolbar -->
+      <Border Classes="card" Padding="18,14">
+        <StackPanel Spacing="12">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Button Classes="subtle" Command="{Binding SelectAllPagesCommand}" Content="{DynamicResource pdf.select_all}" />
+              <Button Classes="subtle" Command="{Binding ClearPageSelectionCommand}" Content="{DynamicResource organize.clear_selection}" />
+              <Button Classes="accent" Click="OnSaveEditedPdf" IsEnabled="{Binding CanEditDocument}" Content="{DynamicResource pdf.save_edited}" />
+            </StackPanel>
+            <StackPanel Spacing="2">
+              <TextBlock Classes="h2" Text="{Binding ActiveDocumentName}" />
+              <TextBlock Classes="caption" Text="{DynamicResource pdf.page_actions_hint}" />
+            </StackPanel>
+          </DockPanel>
+
+          <WrapPanel Orientation="Horizontal">
+            <Button Margin="0,0,6,6" Command="{Binding RotateSelectedLeftCommand}" IsEnabled="{Binding CanEditDocument}">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <PathIcon Width="12" Height="12" Data="{StaticResource Icon.RotateLeft}" />
+                <TextBlock Text="{DynamicResource pdf.rotate_left}" />
+              </StackPanel>
+            </Button>
+            <Button Margin="0,0,6,6" Command="{Binding RotateSelectedRightCommand}" IsEnabled="{Binding CanEditDocument}">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <PathIcon Width="12" Height="12" Data="{StaticResource Icon.RotateRight}" />
+                <TextBlock Text="{DynamicResource pdf.rotate_right}" />
+              </StackPanel>
+            </Button>
+            <Button Margin="0,0,6,6" Command="{Binding RotateAllRightCommand}" IsEnabled="{Binding CanEditDocument}"
+                    Content="{DynamicResource pdf.rotate_all}" />
+            <Button Margin="0,0,6,6" Command="{Binding MovePageEarlierCommand}" IsEnabled="{Binding CanMoveEarlier}"
+                    Content="{DynamicResource pdf.move_earlier}" />
+            <Button Margin="0,0,6,6" Command="{Binding MovePageLaterCommand}" IsEnabled="{Binding CanMoveLater}"
+                    Content="{DynamicResource pdf.move_later}" />
+            <Button Margin="0,0,6,6" Click="OnExtractSelectedPages" IsEnabled="{Binding CanEditDocument}"
+                    Content="{DynamicResource pdf.extract_selected}" />
+            <Button Classes="danger" Margin="0,0,6,6" Command="{Binding RemoveSelectedPagesCommand}" IsEnabled="{Binding CanEditDocument}"
+                    Content="{DynamicResource pdf.remove_selected}" />
+          </WrapPanel>
+
+          <!-- Page Thumbnails & Live Large Preview Split -->
+          <Grid ColumnDefinitions="*,14,320">
+            <!-- Thumbnail Grid -->
+            <ScrollViewer Grid.Column="0" MaxHeight="440" VerticalScrollBarVisibility="Auto">
+              <ItemsControl ItemsSource="{Binding VisiblePages}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PdfWorkspacePageItem">
+                    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}"
+                            BorderThickness="1" CornerRadius="{DynamicResource SoftRadiusSmall}"
+                            Width="136" Padding="8" Margin="0,0,8,8">
+                      <StackPanel Spacing="6">
+                        <DockPanel>
+                          <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsSelected}"
+                                    AutomationProperties.Name="{Binding PageBadge}" />
+                          <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Classes="caption"
+                                     Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold"
+                                     Text="{Binding RotationBadge}" IsVisible="{Binding HasRotation}" />
+                        </DockPanel>
+                        <Button Classes="subtle" Padding="2" Height="138" HorizontalAlignment="Stretch"
+                                Command="{Binding $parent[UserControl].((vm:PdfToolsPageViewModel)DataContext).SelectPageCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding PageBadge}">
+                          <Panel>
+                            <Image Source="{Binding Thumbnail}" Stretch="Uniform" IsVisible="{Binding HasThumbnail}">
+                              <Image.RenderTransform>
+                                <RotateTransform Angle="{Binding Rotation}" />
+                              </Image.RenderTransform>
+                            </Image>
+                            <TextBlock Classes="caption" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Text="{Binding PageBadge}" IsVisible="{Binding !HasThumbnail}" />
+                          </Panel>
+                        </Button>
+                        <TextBlock HorizontalAlignment="Center" Classes="caption" FontWeight="SemiBold" Text="{Binding PageBadge}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Large Active Page Preview -->
+            <Border Grid.Column="2" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}"
+                    BorderThickness="1" CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="12">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="h2" Text="{DynamicResource pdf.preview_header}" />
+                <Border MinHeight="280" Background="{DynamicResource CardBrush}" CornerRadius="8" Padding="8">
+                  <Panel>
+                    <Image Source="{Binding LargePreview}" Stretch="Uniform" MaxHeight="340"
+                           IsVisible="{Binding HasLargePreview}">
+                      <Image.RenderTransform>
+                        <RotateTransform Angle="{Binding ActivePage.Rotation, FallbackValue=0}" />
+                      </Image.RenderTransform>
+                    </Image>
+                    <TextBlock Classes="caption" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Text="{DynamicResource pdf.preview_empty}" IsVisible="{Binding !HasLargePreview}" />
+                  </Panel>
+                </Border>
+                <TextBlock Classes="caption" HorizontalAlignment="Center"
+                           Text="{Binding ActivePage.PageBadge, FallbackValue=''}"
+                           IsVisible="{Binding HasActivePage}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </StackPanel>
+      </Border>
+    </StackPanel>
   </StackPanel>
 </UserControl>
