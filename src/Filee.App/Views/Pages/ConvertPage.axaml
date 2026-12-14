@@ -1,14 +1,313 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Filee.App.ViewModels.Pages"
+             xmlns:app="using:Filee.App.ViewModels"
              x:Class="Filee.App.Views.Pages.ConvertPage"
              x:DataType="vm:ConvertPageViewModel">
-  <StackPanel Spacing="18">
-    <Border Classes="card">
-      <StackPanel Spacing="8">
-        <TextBlock Classes="h1" Text="{Binding Title}" />
-        <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+  <UserControl.Styles>
+    <Style Selector="Border#ConvertDropZone.over">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="20">
+    <!-- Header & Staging Card -->
+    <Border Classes="card" Padding="20,18">
+      <StackPanel Spacing="16">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Click="OnAddFiles">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Plus}" />
+                <TextBlock Text="{DynamicResource convert.add_files}" />
+              </StackPanel>
+            </Button>
+            <Button Click="OnAddFolder">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Folder}" />
+                <TextBlock Text="{DynamicResource convert.add_folder}" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="h1" Text="{Binding Title}" />
+            <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+          </StackPanel>
+        </DockPanel>
+
+        <!-- Drop Zone -->
+        <Border x:Name="ConvertDropZone" DragDrop.AllowDrop="True" MinHeight="110"
+                Background="{DynamicResource AccentFaintBrush}" BorderBrush="{DynamicResource AccentSoftBrush}"
+                BorderThickness="2" CornerRadius="{DynamicResource SoftRadius}" Padding="16">
+          <StackPanel Spacing="10">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" IsVisible="{Binding !HasStagedInputs}">
+              <PathIcon Width="24" Height="24" Data="{StaticResource Icon.Upload}" Foreground="{DynamicResource AccentStrongBrush}" HorizontalAlignment="Center" />
+              <TextBlock Classes="muted" Text="{DynamicResource convert.drop_hint}" HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <DockPanel IsVisible="{Binding HasStagedInputs}">
+              <Button DockPanel.Dock="Right" Classes="ghost" Command="{Binding ClearStagedCommand}" Content="{DynamicResource home.queue_clear}" />
+              <TextBlock Classes="h2" Text="{DynamicResource convert.staged_files}" VerticalAlignment="Center" />
+            </DockPanel>
+
+            <ItemsControl ItemsSource="{Binding StagedInputs}" IsVisible="{Binding HasStagedInputs}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="6" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StagedInputItem">
+                  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}"
+                          BorderThickness="1" CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="10,7">
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Classes="icon danger" Padding="4"
+                              Command="{Binding $parent[UserControl].((vm:ConvertPageViewModel)DataContext).RemoveStagedCommand}"
+                              CommandParameter="{Binding}"
+                              AutomationProperties.Name="{DynamicResource home.queue_remove}">
+                        <PathIcon Width="12" Height="12" Data="{StaticResource Icon.Close}" />
+                      </Button>
+                      <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding SizeText}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border Classes="badge">
+                          <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding FormatBadge}" />
+                        </Border>
+                        <TextBlock FontWeight="Medium" Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="520" ToolTip.Tip="{Binding Path}" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Target & Destination Options -->
+        <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,Auto">
+          <StackPanel Grid.Column="0" Spacing="8">
+            <DockPanel>
+              <ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding UsePreset}"
+                            OnContent="{DynamicResource convert.use_preset}" OffContent="{DynamicResource convert.use_format}"
+                            AutomationProperties.Name="{DynamicResource convert.mode_toggle}" />
+              <TextBlock Classes="label" Text="{DynamicResource convert.target_label}" VerticalAlignment="Center" />
+            </DockPanel>
+            <ComboBox ItemsSource="{Binding TargetFormats}" SelectedItem="{Binding SelectedTargetFormat}"
+                      IsVisible="{Binding UseFormatMode}" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="{DynamicResource convert.target_label}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding Hint}" Margin="8,0,0,0" />
+                    <TextBlock Text="{Binding Label}" />
+                  </DockPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
+                      IsVisible="{Binding UsePreset}" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="{DynamicResource nav.presets}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding Hint}" Margin="8,0,0,0" />
+                    <TextBlock Text="{Binding Label}" />
+                  </DockPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Spacing="8">
+            <TextBlock Classes="label" Text="{DynamicResource convert.destination_label}" />
+            <ComboBox ItemsSource="{Binding OutputLocations}" SelectedItem="{Binding SelectedLocation}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource convert.destination_label}" />
+            <TextBox Text="{Binding SubfolderName}" PlaceholderText="converted" IsVisible="{Binding ShowSubfolder}"
+                     AutomationProperties.Name="{DynamicResource presets.subfolder}" />
+            <DockPanel IsVisible="{Binding ShowCustomFolder}">
+              <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{DynamicResource presets.browse}" Click="OnBrowseOutput" />
+              <TextBox Text="{Binding CustomFolder}" PlaceholderText="{DynamicResource convert.choose_folder_hint}"
+                       AutomationProperties.Name="{DynamicResource presets.custom_folder}" />
+            </DockPanel>
+          </StackPanel>
+        </Grid>
+
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="accent" Padding="18,9"
+                  Command="{Binding StartConversionCommand}" IsEnabled="{Binding CanStartConversion}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Width="15" Height="15" Data="{StaticResource Icon.Play}" />
+              <TextBlock Text="{DynamicResource convert.start_button}" FontWeight="SemiBold" />
+            </StackPanel>
+          </Button>
+          <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+            <CheckBox Content="{DynamicResource convert.preserve_originals}" IsChecked="{Binding PreserveOriginalFiles}" />
+            <TextBlock Classes="caption danger" Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" VerticalAlignment="Center" />
+          </StackPanel>
+        </DockPanel>
       </StackPanel>
     </Border>
+
+    <!-- Overall Queue Header -->
+    <Border Classes="card" Padding="18,14" IsVisible="{Binding HasJobs}">
+      <StackPanel Spacing="10">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Command="{Binding PauseAllCommand}" IsVisible="{Binding HasRunningJobs}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Pause}" />
+                <TextBlock Text="{DynamicResource queue.pause_all}" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding ResumeAllCommand}" IsVisible="{Binding HasPausedJobs}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Play}" />
+                <TextBlock Text="{DynamicResource queue.resume_all}" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ghost" Command="{Binding ClearCompletedCommand}" IsVisible="{Binding HasCompletedJobs}"
+                    Content="{DynamicResource queue.clear_completed}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <TextBlock Classes="h2" Text="{DynamicResource queue.overall_title}" />
+            <Border Classes="badge ok" IsVisible="{Binding HasRunningJobs}">
+              <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding OverallProgressText}" />
+            </Border>
+            <TextBlock Classes="caption" Text="{Binding OverallEtaText}" IsVisible="{Binding HasOverallEta}" VerticalAlignment="Center" />
+          </StackPanel>
+        </DockPanel>
+        <ProgressBar Classes="soft" Value="{Binding OverallProgress}" Maximum="100" />
+      </StackPanel>
+    </Border>
+
+    <!-- Empty Queue Notice -->
+    <Border Classes="card" Padding="24" IsVisible="{Binding HasNoJobs}">
+      <StackPanel Spacing="6" HorizontalAlignment="Center">
+        <TextBlock FontWeight="SemiBold" HorizontalAlignment="Center" Text="{DynamicResource queue.empty_title}" />
+        <TextBlock Classes="muted" HorizontalAlignment="Center" Text="{DynamicResource queue.empty_hint}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Job Queue Items -->
+    <ItemsControl ItemsSource="{Binding Jobs}" IsVisible="{Binding HasJobs}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="12" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="app:JobViewModel">
+          <Border Classes="card" Padding="18,14">
+            <StackPanel Spacing="12">
+              <!-- Job Header -->
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <Button Command="{Binding PauseCommand}" IsVisible="{Binding CanPause}" Padding="10,5">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <PathIcon Width="12" Height="12" Data="{StaticResource Icon.Pause}" />
+                      <TextBlock Text="{DynamicResource queue.pause}" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="accent" Command="{Binding ResumeCommand}" IsVisible="{Binding CanResume}" Padding="10,5">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <PathIcon Width="12" Height="12" Data="{StaticResource Icon.Play}" />
+                      <TextBlock Text="{DynamicResource queue.resume}" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding CancelCommand}" IsVisible="{Binding IsRunning}" Padding="10,5"
+                          Content="{DynamicResource toast.cancel}" />
+                  <Button Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" Padding="10,5">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <PathIcon Width="12" Height="12" Data="{StaticResource Icon.Refresh}" />
+                      <TextBlock Text="{DynamicResource common.retry}" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding OpenFolderCommand}" IsVisible="{Binding HasOutputs}" Padding="10,5">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <PathIcon Width="12" Height="12" Data="{StaticResource Icon.Folder}" />
+                      <TextBlock Text="{DynamicResource home.open_folder}" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="icon danger" Padding="6"
+                          IsVisible="{Binding IsFinished}"
+                          Command="{Binding $parent[UserControl].((vm:ConvertPageViewModel)DataContext).RemoveJobCommand}"
+                          CommandParameter="{Binding}"
+                          ToolTip.Tip="{DynamicResource queue.remove_job}"
+                          AutomationProperties.Name="{DynamicResource queue.remove_job}">
+                    <PathIcon Width="12" Height="12" Data="{StaticResource Icon.Close}" />
+                  </Button>
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock FontWeight="SemiBold" FontSize="15" Text="{Binding Title}" />
+                    <Border Classes="badge">
+                      <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding OutputFormatText}" />
+                    </Border>
+                    <Border Classes="status" Classes.ok="{Binding !HasErrors}" Classes.danger="{Binding HasErrors}">
+                      <TextBlock Text="{Binding Status}" />
+                    </Border>
+                    <TextBlock Classes="caption" Text="{Binding EtaText}" IsVisible="{Binding HasEta}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="caption" Text="{Binding DestinationText}" TextTrimming="CharacterEllipsis" MaxWidth="480" />
+                    <TextBlock Classes="caption" Text="·" />
+                    <TextBlock Classes="caption" Text="{Binding ResultingSizeText}" />
+                  </StackPanel>
+                </StackPanel>
+              </DockPanel>
+
+              <ProgressBar Classes="soft" Value="{Binding Progress}" Maximum="100" />
+
+              <!-- Per-file rows -->
+              <ItemsControl ItemsSource="{Binding FileItems}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="6" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:JobFileViewModel">
+                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="10,8">
+                      <StackPanel Spacing="6">
+                        <DockPanel>
+                          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" Text="{Binding ResultingSizeText}" VerticalAlignment="Center" />
+                            <Border Classes="status" Classes.ok="{Binding IsDone}" Classes.danger="{Binding HasError}">
+                              <TextBlock Text="{Binding StatusText}" />
+                            </Border>
+                            <TextBlock FontSize="12" FontWeight="SemiBold" Width="36" TextAlignment="Right"
+                                       Text="{Binding ProgressText}" VerticalAlignment="Center" />
+                            <Button Classes="ghost" Padding="6,3" Command="{Binding OpenOutputCommand}"
+                                    IsVisible="{Binding CanOpenOutput}" Content="{DynamicResource home.open_file}" />
+                            <Button Classes="icon danger" Padding="4" Command="{Binding CancelFileCommand}"
+                                    IsVisible="{Binding IsPendingOrRunning}"
+                                    ToolTip.Tip="{DynamicResource toast.cancel}"
+                                    AutomationProperties.Name="{DynamicResource toast.cancel}">
+                              <PathIcon Width="11" Height="11" Data="{StaticResource Icon.Close}" />
+                            </Button>
+                          </StackPanel>
+
+                          <StackPanel Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <TextBlock FontWeight="Medium" Text="{Binding InputFileName}" TextTrimming="CharacterEllipsis" MaxWidth="340" ToolTip.Tip="{Binding InputFullPath}" />
+                              <TextBlock Classes="caption" Text="→" />
+                              <TextBlock Classes="caption" FontWeight="SemiBold" Text="{Binding OutputFormat}" />
+                            </StackPanel>
+                            <TextBlock Classes="caption" Text="{Binding OutputDestination}" TextTrimming="CharacterEllipsis" MaxWidth="440" />
+                          </StackPanel>
+                        </DockPanel>
+                        <ProgressBar Classes="soft" Value="{Binding Progress}" Maximum="100" IsVisible="{Binding IsPendingOrRunning}" />
+                        <SelectableTextBlock Classes="caption danger" Text="{Binding ErrorText}" TextWrapping="Wrap" IsVisible="{Binding HasError}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
   </StackPanel>
 </UserControl>
