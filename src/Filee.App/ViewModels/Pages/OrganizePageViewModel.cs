@@ -163,10 +163,10 @@ public sealed partial class OrganizePageViewModel : ObservableObject, IDisposabl
 
         SizeFilters =
         [
-            new Choice<long>("0", loc["organize.size_any"]),
-            new Choice<long>("1048576", "≥ 1 MB"),
-            new Choice<long>("10485760", "≥ 10 MB"),
-            new Choice<long>("104857600", "≥ 100 MB"),
+            new Choice<long>(0, loc["organize.size_any"]),
+            new Choice<long>(1048576, "≥ 1 MB"),
+            new Choice<long>(10485760, "≥ 10 MB"),
+            new Choice<long>(104857600, "≥ 100 MB"),
         ];
         _selectedSizeFilter = SizeFilters[0];
 
@@ -591,7 +591,8 @@ public sealed partial class OrganizePageViewModel : ObservableObject, IDisposabl
 
     private void ApplyExplorerFilters()
     {
-        var minBytes = long.TryParse(SelectedSizeFilter?.Value, out var parsed) && parsed > 0 ? parsed : (long?)null;
+        var parsed = SelectedSizeFilter?.Value ?? 0;
+        var minBytes = parsed > 0 ? parsed : (long?)null;
         var days = SelectedDateFilter?.Value ?? 0;
         DateTime? modifiedAfter = days > 0 ? DateTime.UtcNow.AddDays(-days) : null;
 

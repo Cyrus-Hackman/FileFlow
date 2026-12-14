@@ -1,7 +1,9 @@
 // Lossless PDF page tools used by the interactive editor: PDFium supplies previews, while PDFsharp changes page
 // boxes or copies pages without rasterising their text and drawings.
 
+using Filee.Core.Conversion;
 using Filee.Core.Platform;
+using Filee.Core.Presets;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.Advanced;
@@ -15,6 +17,20 @@ using SkiaSharp;
 namespace Filee.Engines.Pdf;
 
 public sealed record PdfPagePreview(byte[] Png, int Width, int Height);
+
+/// <summary>Metadata snapshot of a PDF document for inspection in the PDF Tools workspace.</summary>
+public sealed record PdfDocumentMetadata(
+    string Title,
+    string Author,
+    string Subject,
+    string Keywords,
+    string Creator,
+    string Producer,
+    int PageCount,
+    string PdfVersion,
+    long FileSizeBytes,
+    DateTime? CreatedAt,
+    DateTime? ModifiedAt);
 
 /// <summary>
 /// One cached PDF snapshot for previews. The bytes and page geometry are read once, so an editor with hundreds of
@@ -167,6 +183,124 @@ public static class PdfPageTools
     public static PdfPagePreview Preview(string path, int pageIndex = 0, int maxDimension = 2560)
     {
         return PdfPreviewSource.Open(path).Preview(pageIndex, maxDimension);
+    }
+
+    /// <summary>Reads document metadata and statistics for <paramref name="path"/>.</summary>
+    public static PdfDocumentMetadata ReadMetadata(string path, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var info = new FileInfo(path);
+        using var document = PdfSharpConverter.Open(path, PdfDocumentOpenMode.Import, cancellationToken);
+        var meta = document.Info;
+        var version = document.Version > 0
+            ? $"{document.Version / 10}.{document.Version % 10}"
+            : "1.4";
+        DateTime? created = meta.CreationDate.Year > 1 ? meta.CreationDate : null;
+        DateTime? modified = meta.ModificationDate.Year > 1 ? meta.ModificationDate : null;
+        return new PdfDocumentMetadata(
+            meta.Title ?? "",
+            meta.Author ?? "",
+            meta.Subject ?? "",
+            meta.Keywords ?? "",
+            meta.Creator ?? "",
+            meta.Producer ?? "",
+            document.PageCount,
+            version,
+            info.Exists ? info.Length : 0,
+            created,
+            modified);
+    }
+
+    /// <summary>Merges multiple PDF files into a single PDF while preserving bookmarks and attachments.</summary>
+    public static void Merge(IReadOnlyList<string> inputPaths, string outputPath, bool sourceBookmarks = true,
+        CancellationToken cancellationToken = default)
+    {
+        if (inputPaths.Count == 0)
+            throw new InvalidOperationException("At least one PDF is required to merge.");
+        var dir = Path.GetDirectoryName(outputPath);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+        var inputs = inputPaths
+            .Select(p => new PdfMergeInput(p, Path.GetFileNameWithoutExtension(p)))
+            .ToList();
+        PdfSharpConverter.Merge(inputs, outputPath, sourceBookmarks, null, cancellationToken);
+    }
+
+    /// <summary>Splits a PDF according to <paramref name="pageRange"/>, <paramref name="splitEvery"/>, or <paramref name="splitParts"/>.</summary>
+    public static IReadOnlyList<string> Split(
+        string inputPath,
+        string outputDirectory,
+        string? pageRange = null,
+        int splitEvery = 1,
+        int splitParts = 0,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(outputDirectory);
+        Directory.CreateDirectory(outputDirectory);
+
+        using var source = PdfSharpConverter.Open(inputPath, PdfDocumentOpenMode.Import, cancellationToken);
+        var pages = PageRange.Parse(pageRange, source.PageCount);
+        var options = new PdfOptions
+        {
+            SplitPages = true,
+            SplitEvery = Math.Max(1, splitEvery),
+            SplitParts = Math.Max(0, splitParts),
+        };
+        var groups = PageGroups.Of(pages, options);
+        if (groups.Count == 0)
+            return [];
+
+        var baseName = Path.GetFileNameWithoutExtension(inputPath);
+        var written = new List<string>(groups.Count);
+        foreach (var group in groups)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var target = Path.Combine(outputDirectory, $"{baseName}{PageGroups.Suffix(group)}.pdf");
+            if (File.Exists(target))
+            {
+                var n = 2;
+                string candidate;
+                do
+                {
+                    candidate = Path.Combine(outputDirectory, $"{baseName}{PageGroups.Suffix(group)}_{n++}.pdf");
+                }
+                while (File.Exists(candidate));
+                target = candidate;
+            }
+
+            using var part = new PdfDocument();
+            var structure = new PdfMergeStructure(part, new());
+            var map = new Dictionary<PdfObjectID, PdfPage>();
+            var occurrences = new List<(PdfDocument Source, PdfPage Original, PdfPage Imported)>();
+            foreach (var index in group)
+            {
+                var original = source.Pages[index];
+                var imported = part.AddPage(original);
+                structure.Label(source, index, cancellationToken);
+                map.TryAdd(original.Reference!.ObjectID, imported);
+                occurrences.Add((source, original, imported));
+            }
+            structure.Normalize(occurrences, cancellationToken);
+            structure.Carry(source, map, cancellationToken, partial: true);
+            structure.Write(cancellationToken);
+            PdfSharpConverter.SaveDated(part, target);
+            written.Add(target);
+        }
+        return written;
+    }
+
+    /// <summary>Writes <paramref name="outputPath"/> with centered footer page numbers stamped onto every page.</summary>
+    public static void AddPageNumbers(string inputPath, string outputPath, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
+        var dir = Path.GetDirectoryName(outputPath);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+        if (!FileSystemPaths.Comparer.Equals(Path.GetFullPath(inputPath), Path.GetFullPath(outputPath)))
+            PdfSharpConverter.CopyWritable(inputPath, outputPath);
+        PdfFinishing.Finish(outputPath, new PdfOptions { PageNumbers = true }, cancellationToken);
     }
 
     /// <summary>
