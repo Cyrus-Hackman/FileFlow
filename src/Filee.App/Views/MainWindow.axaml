@@ -1,46 +1,74 @@
-<!-- Main window = settings: navigation on the left, current page on the right. Closing hides to the tray. -->
+<!-- Main FileFlow window: sidebar navigation + top navigation bar + workspace content. Closing hides to the tray. -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Filee.App.ViewModels"
         x:Class="Filee.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Title="Filee"
+        Title="FileFlow"
         Icon="avares://Filee/Assets/Icons/filee.ico"
-        Width="1080" Height="760" MinWidth="820" MinHeight="560"
+        Width="1160" Height="790" MinWidth="840" MinHeight="580"
         WindowStartupLocation="CenterScreen">
+  <Window.Styles>
+    <Style Selector="Button.subnav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Padding" Value="12,5" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.subnav:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.subnav.active">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentStrongBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </Window.Styles>
+
   <Grid ColumnDefinitions="Auto,*">
-    <!-- Navigation: full width with titles, or collapsed to an icon rail (tooltips instead of text). The width animates. -->
+    <!-- Sidebar navigation: full width with titles, or collapsed to an icon rail (tooltips instead of text). -->
     <Border Classes="navpane" Width="{Binding NavWidth}" ClipToBounds="True"
-            Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,0,1,0">
+            Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,0,1,0">
       <DockPanel Margin="{Binding NavPadding}">
         <StackPanel DockPanel.Dock="Top" Classes="navheader" Orientation="Horizontal" Spacing="10">
-          <Image Source="avares://Filee/Assets/Icons/filee.png" Width="30" Height="30" />
+          <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center">
+            <PathIcon Width="18" Height="18" Data="{StaticResource Icon.FileFlowLogo}" Foreground="{DynamicResource OnAccentBrush}" />
+          </Border>
           <StackPanel VerticalAlignment="Center" IsVisible="{Binding !IsNavCollapsed}">
-            <TextBlock Text="Filee" FontSize="18" FontWeight="Bold" />
-            <TextBlock Classes="caption" Text="{DynamicResource app.tagline}" />
+            <TextBlock Text="FileFlow" FontSize="17" FontWeight="Bold" />
+            <TextBlock Classes="caption" Text="{DynamicResource app.tagline}" TextTrimming="CharacterEllipsis" MaxWidth="152" />
           </StackPanel>
         </StackPanel>
-        <!-- Bottom: the running version, and a download button when a newer release is out. -->
+
+        <!-- Bottom: version, GitHub link, and update availability -->
         <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="4,12,4,0">
-          <!-- Collapsed: the same actions as icons only, each with a tooltip -->
+          <!-- Collapsed: icon-only actions with tooltips -->
           <StackPanel Spacing="8" IsVisible="{Binding IsNavCollapsed}">
             <Button Classes.accent="{Binding !Updates.IsOptional}" Padding="8,6" HorizontalAlignment="Stretch"
                     Command="{Binding DownloadUpdateCommand}" IsVisible="{Binding Updates.IsUpdateAvailable}"
-                    ToolTip.Tip="{Binding UpdateTip}" ToolTip.Placement="Right">
+                    ToolTip.Tip="{Binding UpdateTip}" ToolTip.Placement="Right"
+                    AutomationProperties.Name="{Binding UpdateText}">
               <PathIcon Width="14" Height="14" Data="{StaticResource Icon.Download}" />
             </Button>
             <Button Classes="navlink" HorizontalAlignment="Stretch" Click="OnOpenGitHub"
-                    ToolTip.Tip="{Binding RepositoryUrl}" ToolTip.Placement="Right">
+                    ToolTip.Tip="{Binding RepositoryUrl}" ToolTip.Placement="Right"
+                    AutomationProperties.Name="GitHub">
               <PathIcon Width="13" Height="13" Data="{StaticResource Icon.GitHub}" />
             </Button>
             <Button Classes="navlink" HorizontalAlignment="Stretch" Click="OnSponsor"
-                    ToolTip.Tip="{DynamicResource about.sponsor}" ToolTip.Placement="Right">
+                    ToolTip.Tip="{DynamicResource about.sponsor}" ToolTip.Placement="Right"
+                    AutomationProperties.Name="{DynamicResource about.sponsor}">
               <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Heart}" Foreground="#D4537E" />
             </Button>
           </StackPanel>
           <!-- Expanded -->
           <StackPanel Spacing="8" IsVisible="{Binding !IsNavCollapsed}">
-            <!-- Accent for required and recommended updates, plain for optional ones; a pill says which -->
             <Button x:Name="UpdateButton" Classes.accent="{Binding !Updates.IsOptional}" HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Stretch"
                     Command="{Binding DownloadUpdateCommand}" IsVisible="{Binding Updates.IsUpdateAvailable}"
@@ -60,7 +88,6 @@
                 </StackPanel>
               </DockPanel>
             </Button>
-            <!-- The project on GitHub, and sponsoring it -->
             <Grid ColumnDefinitions="*,6,*">
               <Button Classes="navlink" HorizontalAlignment="Stretch" Click="OnOpenGitHub" ToolTip.Tip="{Binding RepositoryUrl}">
                 <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
@@ -78,11 +105,13 @@
             <TextBlock x:Name="VersionLabel" Classes="caption" Margin="8,0,0,0" Text="{Binding VersionText}" />
           </StackPanel>
         </StackPanel>
-        <!-- Collapse / expand: sits just above the update / GitHub / Sponsor group; the logo and name stay at the top -->
+
+        <!-- Collapse / expand sidebar toggle -->
         <Button DockPanel.Dock="Bottom" Classes="icon navtoggle" Margin="0,8,0,0" Command="{Binding ToggleNavCommand}"
                 ToolTip.Tip="{Binding NavToggleTip}" ToolTip.Placement="Right" AutomationProperties.Name="{Binding NavToggleTip}">
           <PathIcon Width="17" Height="17" Data="{StaticResource Icon.Sidebar}" />
         </Button>
+
         <ListBox Classes="nav" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:NavItem">
@@ -100,9 +129,82 @@
       </DockPanel>
     </Border>
 
-    <!-- Page -->
-    <ScrollViewer Grid.Column="1" x:Name="PageScroller" VerticalScrollBarVisibility="{Binding PageScroll}">
-      <ContentControl Classes="page" Content="{Binding CurrentPage}" Margin="32,26,32,32" MaxWidth="980" HorizontalAlignment="Stretch" />
-    </ScrollViewer>
+    <!-- Right main area: Top Navigation Bar + optional Settings Sub-Navigation + Page content -->
+    <DockPanel Grid.Column="1">
+      <!-- Top Navigation Bar -->
+      <Border DockPanel.Dock="Top" Background="{DynamicResource SidebarBrush}"
+              BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,0,0,1"
+              Padding="28,12">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <TextBox Width="250" Classes="clearButton"
+                     Text="{Binding TopSearchQuery}"
+                     PlaceholderText="{DynamicResource topbar.search}"
+                     IsVisible="{Binding ShowTopSearch}"
+                     AutomationProperties.Name="{DynamicResource topbar.search}">
+              <TextBox.InnerLeftContent>
+                <PathIcon Width="13" Height="13" Margin="10,0,0,0" Data="{StaticResource Icon.Search}"
+                          Foreground="{DynamicResource TextSecondaryBrush}" />
+              </TextBox.InnerLeftContent>
+            </TextBox>
+            <Button Padding="10,6" CornerRadius="999" Background="{DynamicResource AccentSoftBrush}"
+                    BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                    Command="{Binding OpenConvertQueueCommand}" IsVisible="{Binding HasActiveQueue}"
+                    ToolTip.Tip="{DynamicResource convert.title}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Convert}" Foreground="{DynamicResource AccentStrongBrush}" />
+                <TextBlock Text="{Binding ActiveQueueCount}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentStrongBrush}" />
+              </StackPanel>
+            </Button>
+            <Button Classes="icon" Width="36" Height="36" CornerRadius="10"
+                    Command="{Binding ToggleThemeCommand}"
+                    ToolTip.Tip="{DynamicResource topbar.toggle_theme}"
+                    AutomationProperties.Name="{DynamicResource topbar.toggle_theme}">
+              <Panel>
+                <PathIcon Width="17" Height="17" Data="{StaticResource Icon.ThemeLight}" IsVisible="{Binding IsDarkTheme}" />
+                <PathIcon Width="17" Height="17" Data="{StaticResource Icon.ThemeDark}" IsVisible="{Binding !IsDarkTheme}" />
+              </Panel>
+            </Button>
+            <Button Classes="icon" Width="36" Height="36" CornerRadius="10"
+                    Command="{Binding OpenSettingsCommand}"
+                    ToolTip.Tip="{DynamicResource topbar.settings}"
+                    AutomationProperties.Name="{DynamicResource topbar.settings}">
+              <PathIcon Width="17" Height="17" Data="{StaticResource Icon.Settings}" />
+            </Button>
+          </StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <TextBlock Text="{Binding CurrentPageTitle}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Settings Sub-Navigation Strip (shown when Settings is active) -->
+      <Border DockPanel.Dock="Top" IsVisible="{Binding IsSettingsActive}"
+              Background="{DynamicResource PageBrush}"
+              BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="0,0,0,1"
+              Padding="28,10">
+        <ItemsControl ItemsSource="{Binding SettingsSections}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SettingsSectionItem">
+              <Button Classes="subnav" Classes.active="{Binding IsSelected}" Margin="0,2,6,2"
+                      Content="{Binding Title}"
+                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectSettingsSectionCommand}"
+                      CommandParameter="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+
+      <!-- Page Content -->
+      <ScrollViewer x:Name="PageScroller" VerticalScrollBarVisibility="{Binding PageScroll}">
+        <ContentControl Classes="page" Content="{Binding CurrentPage}" Margin="28,24,28,28" MaxWidth="1060" HorizontalAlignment="Stretch" />
+      </ScrollViewer>
+    </DockPanel>
   </Grid>
 </Window>

@@ -1,4 +1,4 @@
-// Home: drop zone (handled in the view) and recent conversions.
+// FileFlow Home Dashboard: welcome banner, real usage statistics, quick actions, drop zone, staged queue, and recent activity.
 
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -38,7 +38,9 @@ public sealed partial class HistoryItemViewModel : ObservableObject
         _store = store;
         Title = NameOf(entry, loc);
         Subtitle = entry.Sources.Count == 1 ? Path.GetFileName(entry.Sources[0]) : loc.Format("home.files", entry.Sources.Count);
+        PrimaryFileName = entry.Sources.Count > 0 ? Path.GetFileName(entry.Sources[0]) : Title;
         Time = entry.FinishedAt.Date == DateTime.Today ? entry.FinishedAt.ToString("t") : entry.FinishedAt.ToString("d");
+        FullDate = entry.FinishedAt.ToString("g");
         Failures = entry.Failures.Count > 0
             ? entry.Failures.Select(f => new FailureItem(Path.GetFileName(f.Source), FailureText.Reason(loc, f.ErrorKey, f.ErrorDetail))).ToList()
             : entry.Errors.Select(line => FailureText.FromLegacy(loc, line)).ToList();
@@ -46,8 +48,8 @@ public sealed partial class HistoryItemViewModel : ObservableObject
         FailureSummary = loc.Format("home.failed_files", Failures.Count);
         _output = entry.Outputs.FirstOrDefault(ConversionService.Exists);
         HasOutputs = _output is not null;
-        // Only a file of a format Filee knows is opened (never a program a changed history could point to, though Filee
-        // reads the icon of one); an output folder ("Extract") opens in the file manager.
+        // Only a file of a format FileFlow knows is opened (never a program a changed history could point to);
+        // an output folder ("Extract") opens in the file manager.
         CanOpen = _output is not null && (FormatRegistry.Detect(_output) is not null && !FormatRegistry.IsProgram(_output)
                                           || Directory.Exists(_output));
         CanOpenWith = CanOpen && platform.SupportsOpenWith && !Directory.Exists(_output!);
@@ -58,13 +60,52 @@ public sealed partial class HistoryItemViewModel : ObservableObject
         FormatBadge = extension.Length > 4 ? extension[..4] : extension;
         var picture = _output ?? entry.Sources.FirstOrDefault(s => HistoryThumbnails.CanShow(s) && ConversionService.Exists(s));
         ThumbnailSource = picture is not null && HistoryThumbnails.CanShow(picture) ? picture : null;
-        // Only entries that remember their preset (Filee 1.8 and later) and still have a failed file to convert.
         CanRetry = conversions is not null && entry.Preset is not null && entry.Failures.Any(f => ConversionService.Exists(f.Source));
         CanUndo = store is not null && UndoLeft();
         UndoneText = entry.Undone ? loc[entry.OriginalsInTrash ? "home.undone_original" : "home.undone"] : "";
+
+        SourceFormatText = !string.IsNullOrWhiteSpace(entry.SourceFormat)
+            ? entry.SourceFormat
+            : InferExtension(entry.Sources.FirstOrDefault());
+        TargetFormatText = !string.IsNullOrWhiteSpace(entry.TargetFormat)
+            ? entry.TargetFormat
+            : InferExtension(entry.Outputs.FirstOrDefault() ?? _output);
+        FormatFlowText = !string.IsNullOrWhiteSpace(SourceFormatText) && !string.IsNullOrWhiteSpace(TargetFormatText)
+            ? $"{SourceFormatText} → {TargetFormatText}"
+            : (!string.IsNullOrWhiteSpace(TargetFormatText) ? TargetFormatText : SourceFormatText);
+        HasFormatFlow = !string.IsNullOrWhiteSpace(FormatFlowText);
+
+        var actualOutputBytes = entry.OutputBytes > 0
+            ? entry.OutputBytes
+            : (_output is not null && File.Exists(_output) ? SafeSize(_output) : 0);
+        OutputSizeText = actualOutputBytes > 0 ? DashboardStats.FormatBytes(actualOutputBytes) : "";
+        HasOutputSize = OutputSizeText.Length > 0;
+
+        StatusLabel = entry.State switch
+        {
+            JobState.Completed => loc["toast.done"],
+            JobState.CompletedWithErrors => loc["toast.done"],
+            JobState.Cancelled => loc["toast.cancelled"],
+            JobState.Failed => loc["toast.failed"],
+            _ => entry.State.ToString(),
+        };
     }
 
-    /// <summary>The preset's name in the language Filee is in now when it is a built-in one, else as it was saved.</summary>
+    private static string InferExtension(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return "";
+        return Path.GetExtension(path).TrimStart('.').ToUpperInvariant();
+    }
+
+    private static long SafeSize(string path)
+    {
+        try { return new FileInfo(path).Length; }
+        catch (IOException) { return 0; }
+        catch (UnauthorizedAccessException) { return 0; }
+    }
+
+    /// <summary>The preset's name in the language FileFlow is in now when it is a built-in one, else as it was saved.</summary>
     internal static string NameOf(HistoryEntry entry, ILocalizer loc) =>
         entry.PresetNameKey is { } key && loc[key] is var name && name != key ? name : entry.PresetName;
 
@@ -77,11 +118,20 @@ public sealed partial class HistoryItemViewModel : ObservableObject
 
     public string Title { get; }
     public string Subtitle { get; }
+    public string PrimaryFileName { get; }
     public string Time { get; }
+    public string FullDate { get; }
+    public string SourceFormatText { get; }
+    public string TargetFormatText { get; }
+    public string FormatFlowText { get; }
+    public bool HasFormatFlow { get; }
+    public string OutputSizeText { get; }
+    public bool HasOutputSize { get; }
+    public string StatusLabel { get; }
     public bool HasErrors { get; }
     public bool HasOutputs { get; }
 
-    /// <summary>"Open file": the output is a file of a format Filee knows, or an output folder.</summary>
+    /// <summary>"Open file": the output is a file of a format FileFlow knows, or an output folder.</summary>
     public bool CanOpen { get; }
 
     /// <summary>"Open with": an output file, on a system with an "Open with" dialog.</summary>
@@ -134,12 +184,6 @@ public sealed partial class HistoryItemViewModel : ObservableObject
 
     public bool HasUndoError => UndoError.Length > 0;
 
-    /// <summary>
-    /// Moves the job's results to the Recycle Bin / Trash, off the UI thread (Windows' Recycle Bin takes a moment per
-    /// file); the button is disabled meanwhile. Every result is checked first, so a changed one stops it with nothing
-    /// moved. Each result moved is saved as such, so an Undo the Trash stops half-way can be tried again for the rest.
-    /// "Replace the original" sent the originals there already: they stay, and the card says so.
-    /// </summary>
     [RelayCommand]
     private async Task UndoAsync()
     {
@@ -164,7 +208,7 @@ public sealed partial class HistoryItemViewModel : ObservableObject
         });
         if (refused is { } stop)
         {
-            _store.SaveHistory(notify: false); // the moved ones stay moved; this card says why it stopped
+            _store.SaveHistory(notify: false);
             Refused(stop.Item1, stop.Item2);
             return;
         }
@@ -178,17 +222,12 @@ public sealed partial class HistoryItemViewModel : ObservableObject
         CanUndo = UndoLeft();
     }
 
-    /// <summary>
-    /// The card's X: drops this conversion from the history. Its results and sources stay where they are; only the entry
-    /// is forgotten (Clear drops them all). The list is rebuilt from the store's change notification.
-    /// </summary>
     [RelayCommand]
     private void RemoveFromHistory() => _store?.RemoveHistory(_entry);
 
     [RelayCommand]
     private void OpenFolder()
     {
-        // An output may be a folder ("Extract"): revealing it opens the extracted files.
         if (_output is not null && ConversionService.Exists(_output))
             _platform.RevealInFileManager(_output);
     }
@@ -208,7 +247,7 @@ public sealed partial class HistoryItemViewModel : ObservableObject
     }
 }
 
-public sealed partial class HomePageViewModel : ObservableObject, IDisposable
+public sealed partial class HomePageViewModel : ObservableObject, IDisposable, ISearchablePage, INavigablePage
 {
     private readonly UserDataStore _store;
     private readonly ILocalizer _loc;
@@ -217,6 +256,7 @@ public sealed partial class HomePageViewModel : ObservableObject, IDisposable
     private readonly ConversionService? _conversions;
     private readonly ElevationService? _elevation;
     private readonly StagedFiles _staged;
+    private Action<string>? _navigate;
 
     public HomePageViewModel(UserDataStore store, ILocalizer loc, IPlatformServices platform, StagedFiles staged,
         Services.Triggers.TriggerService? triggers = null,
@@ -236,10 +276,45 @@ public sealed partial class HomePageViewModel : ObservableObject, IDisposable
         var drag = store.Settings.Triggers.FirstOrDefault(t => t.Enabled && t.Kind == TriggerKind.Drag);
         DropHint = loc.Format(OperatingSystem.IsMacOS() ? "home.drop_hint_macos" : OperatingSystem.IsLinux() ? "home.drop_hint_linux" : "home.drop_hint", drag is null ? "—" : GestureText.Modifiers(drag.Modifiers));
         store.HistoryChanged += OnHistoryChanged;
-        // The queue outlives this page (it is the service's), so these are unsubscribed in Dispose.
         Queue.CollectionChanged += OnQueueChanged;
         _staged.PropertyChanged += OnStagedChanged;
         Reload();
+    }
+
+    public void AttachNavigation(Action<string> navigate) => _navigate = navigate;
+
+    private void NavigateTo(string key) => _navigate?.Invoke(key);
+
+    [RelayCommand]
+    private void StartConversion() => NavigateTo("convert");
+
+    [RelayCommand]
+    private void QuickConvert() => NavigateTo("convert");
+
+    [RelayCommand]
+    private void QuickCompress() => NavigateTo("compress");
+
+    [RelayCommand]
+    private void QuickMergePdf() => NavigateTo("pdf");
+
+    [RelayCommand]
+    private void QuickDuplicates() => NavigateTo("organize");
+
+    [RelayCommand]
+    private void QuickHistory() => NavigateTo("history");
+
+    [ObservableProperty] private int _totalConversions;
+    [ObservableProperty] private int _filesProcessed;
+    [ObservableProperty] private string _storageSavedText = "0 B";
+    [ObservableProperty] private int _failedConversions;
+
+    private void RefreshStats()
+    {
+        var stats = DashboardStats.FromHistory(_store.History);
+        TotalConversions = stats.TotalConversions;
+        FilesProcessed = stats.FilesProcessed;
+        StorageSavedText = DashboardStats.FormatBytes(stats.StorageSavedBytes);
+        FailedConversions = stats.FailedConversions;
     }
 
     private void OnQueueChanged(object? sender, NotifyCollectionChangedEventArgs e) => OnPropertyChanged(nameof(HasQueue));
@@ -252,10 +327,7 @@ public sealed partial class HomePageViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasQueueError));
     }
 
-    private void OnHistoryChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
-    {
-        Reload();
-    });
+    private void OnHistoryChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(Reload);
 
     public void Dispose()
     {
@@ -274,19 +346,12 @@ public sealed partial class HomePageViewModel : ObservableObject, IDisposable
     private void OnElevationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) =>
         OnPropertyChanged(nameof(ElevationRestartFailed));
 
-    /// <summary>
-    /// Windows: Filee runs as administrator while Explorer doesn't, so drops, the Explorer menu and the shortcut can't
-    /// reach it (the warning above the drop zone).
-    /// </summary>
     public bool IsElevated => _elevation?.ShellCannotReachFilee == true;
-
-    /// <summary>The restart button didn't work: the warning says what to do instead.</summary>
     public bool ElevationRestartFailed => _elevation?.RestartFailed == true;
 
     [RelayCommand]
     private void RestartWithoutAdministratorRights() => _elevation?.RestartWithoutAdministratorRights();
 
-    /// <summary>macOS: gestures wait for the Accessibility permission (the reminder above the drop zone).</summary>
     public bool NeedsAccessibility => _triggers?.NeedsPermission == true;
 
     [RelayCommand]
@@ -298,51 +363,31 @@ public sealed partial class HomePageViewModel : ObservableObject, IDisposable
 
     public string DropHint { get; }
 
-    /// <summary>
-    /// The files waiting to be converted together, in the order they are converted or merged in. The list is kept by
-    /// <see cref="StagedFiles"/> for the whole session, so it survives a change of page or language.
-    /// </summary>
     public ObservableCollection<StagedFileViewModel> Queue => _staged.Cards;
-
     public bool HasQueue => Queue.Count > 0;
-
-    /// <summary>Why the last conversion of the list failed, naming its files; empty otherwise.</summary>
     public string QueueError => _staged.Error;
-
     public bool HasQueueError => QueueError.Length > 0;
-
-    /// <summary>The queued files' paths in the order they are converted.</summary>
     public IReadOnlyList<string> QueuedPaths => _staged.Paths;
 
-    /// <summary>Adds dropped or picked files to the end of the list.</summary>
     public void AddToQueue(IEnumerable<string> paths) => _staged.Add(paths);
-
-    /// <summary>Moves a queued file, from the user dragging its card.</summary>
     public void MoveQueued(int from, int to) => _staged.Move(from, to);
-
-    /// <summary>The card's X: takes its file out of the list.</summary>
     internal void RemoveFromQueue(StagedFileViewModel card) => _staged.Remove(card);
 
-    /// <summary>A click on a card selects it (only that one); the Delete key takes the selected file out of the list.</summary>
     public void SelectQueued(int index)
     {
         for (var i = 0; i < Queue.Count; i++)
             Queue[i].IsSelected = i == index;
     }
 
-    /// <summary>The left arrow: the card on its left (on the right, in a right-to-left language).</summary>
     [RelayCommand]
     private void SelectLeft() => SelectNeighbour(CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? 1 : -1);
 
-    /// <summary>The right arrow: the card on its right (on the left, in a right-to-left language).</summary>
     [RelayCommand]
     private void SelectRight() => SelectNeighbour(CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? -1 : 1);
 
-    /// <summary>The Delete key: takes the selected file out of the list.</summary>
     [RelayCommand]
     private void DeleteSelected() => RemoveSelectedQueued();
 
-    /// <summary>The left and right arrows: the selection moves to the neighbouring card.</summary>
     public void SelectNeighbour(int delta)
     {
         if (Queue.Count == 0)
@@ -351,7 +396,6 @@ public sealed partial class HomePageViewModel : ObservableObject, IDisposable
         SelectQueued(Math.Clamp(index < 0 ? 0 : index + delta, 0, Queue.Count - 1));
     }
 
-    /// <summary>Alt+Up / Alt+Down: the selected card moves one place earlier or later, and stays selected.</summary>
     public void MoveSelectedQueued(int delta)
     {
         var index = Queue.ToList().FindIndex(card => card.IsSelected);
@@ -360,59 +404,40 @@ public sealed partial class HomePageViewModel : ObservableObject, IDisposable
         MoveQueued(index, index + delta);
     }
 
-    /// <summary>The Delete key: takes the selected file out of the list, if one is selected.</summary>
     public void RemoveSelectedQueued()
     {
         var index = Queue.ToList().FindIndex(card => card.IsSelected);
         if (index < 0)
             return;
         RemoveFromQueue(Queue[index]);
-        // The card that takes its place is selected, as in the merge window (the last one when it was the last).
         if (Queue.Count > 0)
             SelectQueued(Math.Min(index, Queue.Count - 1));
     }
 
-    /// <summary>
-    /// The list was sent to the donut: its files leave the list when the conversion the donut starts completes. A
-    /// cancelled donut keeps them; a failed conversion keeps them and names the files that failed.
-    /// </summary>
     public void MarkSentToDonut() => _staged.MarkSent([.. Queue]);
-
-    /// <summary>The donut started a conversion: it is the one whose outcome empties the list.</summary>
     internal void ConversionStarted(ConversionJob job) => _staged.ConversionStarted(job);
 
-    /// <summary>Empties the list: the "Clear list" button.</summary>
     [RelayCommand]
     public void ClearQueue() => _staged.Clear();
 
-    /// <summary>The error notice's X: closes it.</summary>
     [RelayCommand]
     private void DismissQueueError() => _staged.Error = "";
 
-    /// <summary>How many conversions the page lists: the newest, or the newest that match the search.</summary>
-    internal const int Shown = 40;
+    internal const int Shown = 12;
 
-    /// <summary>The conversions listed (each looks for its outputs on disk, so only <see cref="Shown"/> of them).</summary>
     public ObservableCollection<HistoryItemViewModel> History { get; } = [];
 
-    /// <summary>
-    /// What was typed in the search box: the list shows the conversions whose preset or a source file name contains
-    /// it, from the whole history (<see cref="AppSettings.HistoryLimit"/>), not just the ones listed without it.
-    /// </summary>
     [ObservableProperty] private string _search = "";
 
     partial void OnSearchChanged(string value) => Reload();
 
-    /// <summary>No history at all: no search box, and the hint that converted files show up here.</summary>
     [ObservableProperty] private bool _isEmpty;
-
-    /// <summary>A search that matches nothing.</summary>
     [ObservableProperty] private bool _noMatches;
 
     private void Reload()
     {
+        RefreshStats();
         var query = Search.Trim();
-        // The entries are picked first, then built: building one looks for its outputs on disk.
         var entries = _store.History
             .Where(entry => query.Length == 0 || Matches(entry, query, _loc))
             .Take(Shown)
@@ -426,14 +451,8 @@ public sealed partial class HomePageViewModel : ObservableObject, IDisposable
     }
 
     private CancellationTokenSource? _thumbnails;
-
-    /// <summary>The task loading the thumbnails of the conversions listed (tests wait for it).</summary>
     internal Task ThumbnailsLoaded { get; private set; } = Task.CompletedTask;
 
-    /// <summary>
-    /// Shows the thumbnails made before at once, then reads the pictures one after another off the UI thread (a
-    /// changed file gets a new one). A new list (a search, a new conversion) stops the old one.
-    /// </summary>
     private void LoadThumbnails()
     {
         _thumbnails?.Cancel();
@@ -466,7 +485,11 @@ public sealed partial class HomePageViewModel : ObservableObject, IDisposable
 
     private static bool Matches(HistoryEntry entry, string query, ILocalizer loc)
     {
-        return Contains(HistoryItemViewModel.NameOf(entry, loc)) || Contains(entry.PresetName) || entry.Sources.Any(source => Contains(Path.GetFileName(source)));
+        return Contains(HistoryItemViewModel.NameOf(entry, loc))
+               || Contains(entry.PresetName)
+               || Contains(entry.SourceFormat)
+               || Contains(entry.TargetFormat)
+               || entry.Sources.Any(source => Contains(Path.GetFileName(source)));
 
         bool Contains(string? text) => text?.Contains(query, StringComparison.CurrentCultureIgnoreCase) == true;
     }
