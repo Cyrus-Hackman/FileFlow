@@ -96,9 +96,9 @@
                       IsVisible="{Binding UseFormatMode}" HorizontalAlignment="Stretch"
                       AutomationProperties.Name="{DynamicResource convert.target_label}">
               <ComboBox.ItemTemplate>
-                <DataTemplate>
+                <DataTemplate x:DataType="app:IChoice">
                   <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding Hint}" Margin="8,0,0,0" />
+                    <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding Detail}" Margin="8,0,0,0" />
                     <TextBlock Text="{Binding Label}" />
                   </DockPanel>
                 </DataTemplate>
@@ -108,9 +108,9 @@
                       IsVisible="{Binding UsePreset}" HorizontalAlignment="Stretch"
                       AutomationProperties.Name="{DynamicResource nav.presets}">
               <ComboBox.ItemTemplate>
-                <DataTemplate>
+                <DataTemplate x:DataType="app:IChoice">
                   <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding Hint}" Margin="8,0,0,0" />
+                    <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding Detail}" Margin="8,0,0,0" />
                     <TextBlock Text="{Binding Label}" />
                   </DockPanel>
                 </DataTemplate>

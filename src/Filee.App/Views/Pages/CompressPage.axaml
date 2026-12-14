@@ -1,14 +1,191 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Filee.App.ViewModels.Pages"
+             xmlns:app="using:Filee.App.ViewModels"
              x:Class="Filee.App.Views.Pages.CompressPage"
              x:DataType="vm:CompressPageViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border#CompressDropZone.over">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+  </UserControl.Styles>
+
   <StackPanel Spacing="18">
-    <Border Classes="card">
-      <StackPanel Spacing="8">
-        <TextBlock Classes="h1" Text="{Binding Title}" />
-        <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+    <!-- Header & Drop Zone -->
+    <Border Classes="card" Padding="20,18">
+      <StackPanel Spacing="14">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Click="OnAddFiles">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Plus}" />
+                <TextBlock Text="{DynamicResource convert.add_files}" />
+              </StackPanel>
+            </Button>
+            <Button Classes="ghost" Command="{Binding ClearFilesCommand}" IsVisible="{Binding HasFiles}"
+                    Content="{DynamicResource home.queue_clear}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="h1" Text="{Binding Title}" />
+            <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+          </StackPanel>
+        </DockPanel>
+
+        <Border x:Name="CompressDropZone" DragDrop.AllowDrop="True" MinHeight="95"
+                Background="{DynamicResource AccentFaintBrush}" BorderBrush="{DynamicResource AccentSoftBrush}"
+                BorderThickness="2" CornerRadius="{DynamicResource SoftRadius}" Padding="16">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+            <PathIcon Width="22" Height="22" Data="{StaticResource Icon.Compress}" Foreground="{DynamicResource AccentStrongBrush}" HorizontalAlignment="Center" />
+            <TextBlock Classes="muted" Text="{DynamicResource compress.drop_hint}" HorizontalAlignment="Center" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
       </StackPanel>
     </Border>
+
+    <!-- File list + Preview & Controls -->
+    <Grid ColumnDefinitions="1.35*,16,*" IsVisible="{Binding HasFiles}">
+      <!-- Left: Files & Before/After Results -->
+      <Border Grid.Column="0" Classes="card" Padding="18,16">
+        <StackPanel Spacing="12">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
+              <TextBlock Classes="caption" Text="{Binding OriginalTotalText}" VerticalAlignment="Center" />
+              <TextBlock Classes="caption" Text="→" VerticalAlignment="Center" />
+              <Border Classes="badge ok">
+                <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding EstimateText}" />
+              </Border>
+            </StackPanel>
+            <TextBlock Classes="h2" Text="{DynamicResource compress.selected_files}" />
+          </DockPanel>
+
+          <Border IsVisible="{Binding HasActualResult}" Background="{DynamicResource SuccessFaintBrush}"
+                  BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="1"
+                  CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="12,8">
+            <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" Text="{Binding ActualResultText}" TextWrapping="Wrap" />
+          </Border>
+
+          <ListBox Classes="soft" ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}" MaxHeight="390">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:CompressFileItem">
+                <StackPanel Spacing="4">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="icon danger" Padding="4"
+                            Command="{Binding $parent[UserControl].((vm:CompressPageViewModel)DataContext).RemoveFileCommand}"
+                            CommandParameter="{Binding}"
+                            AutomationProperties.Name="{DynamicResource home.queue_remove}">
+                      <PathIcon Width="11" Height="11" Data="{StaticResource Icon.Close}" />
+                    </Button>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,8,0">
+                      <Border Classes="badge" IsVisible="{Binding IsSucceeded}">
+                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" Text="{Binding ReductionText}" />
+                      </Border>
+                      <Border Classes="status" Classes.ok="{Binding IsSucceeded}" Classes.danger="{Binding HasError}">
+                        <TextBlock Text="{Binding StatusText}" />
+                      </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <Border Classes="badge">
+                        <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding Extension}" />
+                      </Border>
+                      <TextBlock FontWeight="Medium" Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="230" ToolTip.Tip="{Binding Path}" />
+                    </StackPanel>
+                  </DockPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="caption" Text="{Binding OriginalSizeText}" />
+                    <TextBlock Classes="caption" Text="→" />
+                    <TextBlock Classes="caption" FontWeight="SemiBold" Text="{Binding CompressedSizeText}" />
+                  </StackPanel>
+                  <TextBlock Classes="caption danger" Text="{Binding ErrorText}" TextWrapping="Wrap" IsVisible="{Binding HasError}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+
+      <!-- Right: Settings & Image Preview -->
+      <StackPanel Grid.Column="2" Spacing="14">
+        <!-- Image Preview -->
+        <Border Classes="card" Padding="14" IsVisible="{Binding HasPreviewImage}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="label" Text="{DynamicResource compress.preview}" />
+            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="{DynamicResource SoftRadiusSmall}"
+                    ClipToBounds="True" Height="170">
+              <Image Source="{Binding PreviewImage}" Stretch="Uniform" Margin="8" />
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <!-- Compression Controls -->
+        <Border Classes="card" Padding="18,16">
+          <StackPanel Spacing="14">
+            <TextBlock Classes="h2" Text="{DynamicResource compress.options}" />
+
+            <StackPanel Spacing="6" IsVisible="{Binding ShowImageControls}">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Text="{Binding ImageQuality}" />
+                <TextBlock Classes="label" Text="{DynamicResource presets.image_quality}" />
+              </DockPanel>
+              <Slider Minimum="10" Maximum="100" Value="{Binding ImageQuality}" TickFrequency="5" IsSnapToTickEnabled="True" />
+              <TextBlock Classes="label" Text="{DynamicResource compress.image_target}" />
+              <ComboBox ItemsSource="{Binding ImageTargets}" SelectedItem="{Binding SelectedImageTarget}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource compress.image_target}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding ShowPdfControls}">
+              <TextBlock Classes="label" Text="{DynamicResource presets.pdf_compression}" />
+              <ComboBox ItemsSource="{Binding PdfLevels}" SelectedItem="{Binding SelectedPdfLevel}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource presets.pdf_compression}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding ShowVideoControls}">
+              <TextBlock Classes="label" Text="{DynamicResource presets.media_quality}" />
+              <ComboBox ItemsSource="{Binding VideoQualities}" SelectedItem="{Binding SelectedVideoQuality}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource presets.media_quality}" />
+            </StackPanel>
+
+            <StackPanel Spacing="6" IsVisible="{Binding ShowAudioControls}">
+              <TextBlock Classes="label" Text="{DynamicResource presets.audio_bitrate}" />
+              <ComboBox ItemsSource="{Binding AudioBitrates}" SelectedItem="{Binding SelectedAudioBitrate}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource presets.audio_bitrate}" />
+            </StackPanel>
+
+            <Border IsVisible="{Binding NeedsFfmpegNotice}" Background="{DynamicResource WarningFaintBrush}"
+                    BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1"
+                    CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="10,8">
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
+                         Text="{DynamicResource compress.ffmpeg_needed}" />
+            </Border>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="{DynamicResource convert.destination_label}" />
+              <ComboBox ItemsSource="{Binding OutputLocations}" SelectedItem="{Binding SelectedLocation}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource convert.destination_label}" />
+              <TextBox Text="{Binding SubfolderName}" PlaceholderText="compressed" IsVisible="{Binding ShowSubfolder}"
+                       AutomationProperties.Name="{DynamicResource presets.subfolder}" />
+              <DockPanel IsVisible="{Binding ShowCustomFolder}">
+                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{DynamicResource presets.browse}" Click="OnBrowseOutput" />
+                <TextBox Text="{Binding CustomFolder}" PlaceholderText="{DynamicResource convert.choose_folder_hint}"
+                         AutomationProperties.Name="{DynamicResource presets.custom_folder}" />
+              </DockPanel>
+            </StackPanel>
+
+            <CheckBox Content="{DynamicResource convert.preserve_originals}" IsChecked="{Binding PreserveOriginalFiles}" />
+            <CheckBox Content="{DynamicResource compress.only_if_smaller}" IsChecked="{Binding OnlyIfSmaller}" />
+
+            <TextBlock Classes="caption danger" Text="{Binding ErrorBanner}" TextWrapping="Wrap" IsVisible="{Binding HasErrorBanner}" />
+
+            <Button Classes="accent" HorizontalAlignment="Stretch" Padding="14,10"
+                    Command="{Binding CompressCommand}" IsEnabled="{Binding CanCompress}">
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <PathIcon Width="15" Height="15" Data="{StaticResource Icon.Compress}" />
+                <TextBlock Text="{DynamicResource compress.start_button}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
   </StackPanel>
 </UserControl>

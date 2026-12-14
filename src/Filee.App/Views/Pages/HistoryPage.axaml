@@ -1,14 +1,161 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Filee.App.ViewModels.Pages"
+             xmlns:app="using:Filee.App.ViewModels"
              x:Class="Filee.App.Views.Pages.HistoryPage"
              x:DataType="vm:HistoryPageViewModel">
   <StackPanel Spacing="18">
-    <Border Classes="card">
-      <StackPanel Spacing="8">
-        <TextBlock Classes="h1" Text="{Binding Title}" />
-        <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+    <!-- Header & Filters -->
+    <Border Classes="card" Padding="20,18">
+      <StackPanel Spacing="14">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="danger" Command="{Binding RequestClearCommand}"
+                  IsVisible="{Binding HasRecords}" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Delete}" />
+              <TextBlock Text="{DynamicResource history.clear_all}" />
+            </StackPanel>
+          </Button>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="h1" Text="{Binding Title}" />
+            <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+          </StackPanel>
+        </DockPanel>
+
+        <!-- Confirmation Banner before clearing history -->
+        <Border IsVisible="{Binding IsConfirmingClear}" Background="{DynamicResource DangerFaintBrush}"
+                BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1"
+                CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="14,10">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Content="{DynamicResource common.cancel}" Command="{Binding CancelClearCommand}" />
+              <Button Classes="danger" Content="{DynamicResource history.confirm_clear_btn}" Command="{Binding ConfirmClearCommand}" />
+            </StackPanel>
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{DynamicResource history.confirm_clear_text}" TextWrapping="Wrap" />
+          </DockPanel>
+        </Border>
+
+        <!-- Status feedback banner (e.g. Repeat conversion started / unavailable) -->
+        <Border IsVisible="{Binding HasStatusBanner}" Background="{DynamicResource AccentFaintBrush}"
+                BorderBrush="{DynamicResource AccentSoftBrush}" BorderThickness="1"
+                CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="12,8">
+          <TextBlock Text="{Binding StatusBanner}" FontSize="13" />
+        </Border>
+
+        <!-- Search + Filters + Sort -->
+        <Grid ColumnDefinitions="*,10,160,10,150,10,160">
+          <TextBox Grid.Column="0" Classes="clearButton" Text="{Binding Search}"
+                   PlaceholderText="{DynamicResource common.search}"
+                   AutomationProperties.Name="{DynamicResource common.search}">
+            <TextBox.InnerLeftContent>
+              <PathIcon Width="13" Height="13" Margin="10,0,0,0" Data="{StaticResource Icon.Search}" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </TextBox.InnerLeftContent>
+          </TextBox>
+          <ComboBox Grid.Column="2" ItemsSource="{Binding TypeFilters}" SelectedItem="{Binding SelectedTypeFilter}"
+                    HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource history.filter_type}" />
+          <ComboBox Grid.Column="4" ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding SelectedStatusFilter}"
+                    HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource history.filter_status}" />
+          <ComboBox Grid.Column="6" ItemsSource="{Binding SortOrders}" SelectedItem="{Binding SelectedSortOrder}"
+                    HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource history.sort_order}" />
+        </Grid>
       </StackPanel>
     </Border>
+
+    <Border Classes="card" Padding="24" IsVisible="{Binding IsEmpty}">
+      <StackPanel Spacing="6" HorizontalAlignment="Center">
+        <TextBlock FontWeight="SemiBold" HorizontalAlignment="Center" Text="{DynamicResource home.recent_empty}" />
+        <TextBlock Classes="muted" HorizontalAlignment="Center" Text="{DynamicResource history.empty_hint}" />
+      </StackPanel>
+    </Border>
+
+    <Border Classes="card" Padding="20" IsVisible="{Binding NoMatches}">
+      <TextBlock Classes="muted" HorizontalAlignment="Center" Text="{DynamicResource home.no_matches}" />
+    </Border>
+
+    <!-- History Records -->
+    <ItemsControl ItemsSource="{Binding Records}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="10" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:HistoryRecordViewModel">
+          <Border Classes="card" Padding="16,12">
+            <StackPanel Spacing="8">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <Button Command="{Binding RepeatConversionCommand}" IsVisible="{Binding CanRepeat}" Padding="10,5">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <PathIcon Width="12" Height="12" Data="{StaticResource Icon.Refresh}" />
+                      <TextBlock Text="{DynamicResource history.repeat}" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding OpenFileCommand}" IsVisible="{Binding CanOpenFile}" Padding="10,5">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <PathIcon Width="12" Height="12" Data="{StaticResource Icon.File}" />
+                      <TextBlock Text="{DynamicResource home.open_file}" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding OpenFolderCommand}" IsVisible="{Binding HasOutputs}" Padding="10,5">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <PathIcon Width="12" Height="12" Data="{StaticResource Icon.Folder}" />
+                      <TextBlock Text="{DynamicResource home.open_folder}" />
+                    </StackPanel>
+                  </Button>
+                  <Button Classes="icon danger" Padding="6" Command="{Binding RemoveCommand}"
+                          ToolTip.Tip="{DynamicResource home.remove_from_history}"
+                          AutomationProperties.Name="{DynamicResource home.remove_from_history}">
+                    <PathIcon Width="12" Height="12" Data="{StaticResource Icon.Close}" />
+                  </Button>
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock FontWeight="SemiBold" FontSize="14.5" Text="{Binding InputFileName}" TextTrimming="CharacterEllipsis" MaxWidth="260" />
+                    <TextBlock Classes="caption" Text="→" VerticalAlignment="Center" />
+                    <TextBlock FontWeight="Medium" Text="{Binding OutputFileName}" TextTrimming="CharacterEllipsis" MaxWidth="260" />
+                    <Border Classes="badge">
+                      <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding FormatFlow}" />
+                    </Border>
+                    <Border Classes="status" Classes.ok="{Binding IsCompleted}" Classes.danger="{Binding HasErrors}" Classes.warn="{Binding IsCancelled}">
+                      <TextBlock Text="{Binding StatusText}" />
+                    </Border>
+                  </StackPanel>
+
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="caption" Text="{Binding DateText}" />
+                    <TextBlock Classes="caption" Text="·" />
+                    <TextBlock Classes="caption" Text="{Binding PresetTitle}" />
+                    <TextBlock Classes="caption" Text="·" />
+                    <TextBlock Classes="caption" Text="{Binding OriginalSizeText}" />
+                    <TextBlock Classes="caption" Text="→" />
+                    <TextBlock Classes="caption" FontWeight="SemiBold" Text="{Binding ResultingSizeText}" />
+                    <TextBlock Classes="caption" Text="·" />
+                    <TextBlock Classes="caption" Text="{Binding OutputLocation}" TextTrimming="CharacterEllipsis" MaxWidth="320" ToolTip.Tip="{Binding OutputLocation}" />
+                  </StackPanel>
+                </StackPanel>
+              </DockPanel>
+
+              <StackPanel IsVisible="{Binding HasFailures}" Spacing="4">
+                <Button Classes="ghost" Command="{Binding ToggleFailuresCommand}" Padding="4,2" HorizontalAlignment="Left">
+                  <TextBlock Classes="caption danger" Text="{DynamicResource history.show_errors}" />
+                </Button>
+                <ItemsControl ItemsSource="{Binding Failures}" IsVisible="{Binding ShowFailures}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="app:FailureItem">
+                      <StackPanel Margin="6,2,0,2">
+                        <SelectableTextBlock Classes="caption" FontWeight="SemiBold" Text="{Binding Name}" />
+                        <SelectableTextBlock Classes="caption danger" Text="{Binding Reason}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
   </StackPanel>
 </UserControl>

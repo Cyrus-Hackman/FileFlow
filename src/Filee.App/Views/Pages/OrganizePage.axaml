@@ -4,11 +4,340 @@
              x:Class="Filee.App.Views.Pages.OrganizePage"
              x:DataType="vm:OrganizePageViewModel">
   <StackPanel Spacing="18">
-    <Border Classes="card">
-      <StackPanel Spacing="8">
-        <TextBlock Classes="h1" Text="{Binding Title}" />
-        <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+    <!-- Folder Selection & Scan Bar -->
+    <Border Classes="card" Padding="20,18">
+      <StackPanel Spacing="14">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Click="OnAddFolder">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Plus}" />
+                <TextBlock Text="{DynamicResource organize.add_folder}" />
+              </StackPanel>
+            </Button>
+            <Button Classes="accent" Command="{Binding ScanCommand}" IsEnabled="{Binding CanScan}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Search}" />
+                <TextBlock Text="{DynamicResource organize.scan}" FontWeight="SemiBold" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding CancelScanCommand}" IsVisible="{Binding IsScanning}" Content="{DynamicResource toast.cancel}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="h1" Text="{Binding Title}" />
+            <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+          </StackPanel>
+        </DockPanel>
+
+        <CheckBox Content="{DynamicResource organize.include_subfolders}" IsChecked="{Binding IncludeSubfolders}" />
+
+        <!-- Selected folders -->
+        <ItemsControl ItemsSource="{Binding Folders}" IsVisible="{Binding HasFolders}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource SubtleBorderBrush}"
+                      BorderThickness="1" CornerRadius="999" Padding="10,4" Margin="0,0,6,6">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Width="12" Height="12" Data="{StaticResource Icon.Folder}" />
+                  <TextBlock Text="{Binding}" FontSize="12" VerticalAlignment="Center" />
+                  <Button Classes="icon danger" Padding="2"
+                          Command="{Binding $parent[UserControl].((vm:OrganizePageViewModel)DataContext).RemoveFolderCommand}"
+                          CommandParameter="{Binding}"
+                          AutomationProperties.Name="{DynamicResource home.queue_remove}">
+                    <PathIcon Width="10" Height="10" Data="{StaticResource Icon.Close}" />
+                  </Button>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Classes="caption" Text="{Binding ScanStatus}" IsVisible="{Binding ScanStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       </StackPanel>
     </Border>
+
+    <!-- Action Feedback Banner -->
+    <Border IsVisible="{Binding HasActionBanner}" Background="{DynamicResource AccentFaintBrush}"
+            BorderBrush="{DynamicResource AccentSoftBrush}" BorderThickness="1"
+            CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="14,10">
+      <TextBlock Text="{Binding ActionBanner}" TextWrapping="Wrap" />
+    </Border>
+
+    <!-- Summary Cards + Sub-tabs -->
+    <StackPanel Spacing="14" IsVisible="{Binding HasScanned}">
+      <Grid ColumnDefinitions="*,12,*,12,*,12,*">
+        <Border Grid.Column="0" Classes="card" Padding="14,12">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="caption" Text="{DynamicResource organize.stat_scanned}" />
+            <TextBlock FontSize="20" FontWeight="Bold" Text="{Binding FilesScannedCount}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="card" Padding="14,12">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="caption" Text="{DynamicResource organize.stat_total_size}" />
+            <TextBlock FontSize="20" FontWeight="Bold" Text="{Binding TotalStorageText}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="4" Classes="card" Padding="14,12">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="caption" Text="{DynamicResource organize.stat_groups}" />
+            <TextBlock FontSize="20" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}" Text="{Binding DuplicateGroupCount}" />
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="6" Classes="card" Padding="14,12">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="caption" Text="{DynamicResource organize.stat_wasted}" />
+            <TextBlock FontSize="20" FontWeight="Bold" Foreground="{DynamicResource DangerBrush}" Text="{Binding WastedSpaceText}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Sub-tab switch -->
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes.accent="{Binding IsDuplicatesTab}" Command="{Binding ShowDuplicatesTabCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <PathIcon Width="14" Height="14" Data="{StaticResource Icon.Duplicate}" />
+            <TextBlock Text="{DynamicResource organize.tab_duplicates}" />
+          </StackPanel>
+        </Button>
+        <Button Classes.accent="{Binding IsFilesTab}" Command="{Binding ShowFilesTabCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <PathIcon Width="14" Height="14" Data="{StaticResource Icon.Organize}" />
+            <TextBlock Text="{DynamicResource organize.tab_files}" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+
+      <!-- TAB 1: Duplicate File Finder -->
+      <StackPanel Spacing="12" IsVisible="{Binding IsDuplicatesTab}">
+        <!-- Selection Action Bar + Explicit Confirmation -->
+        <Border Classes="card" Padding="16,12" IsVisible="{Binding HasSelectedDuplicates}">
+          <StackPanel Spacing="10">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Classes="danger" Command="{Binding RequestTrashSelectedDuplicatesCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Width="13" Height="13" Data="{StaticResource Icon.Delete}" />
+                  <TextBlock Text="{DynamicResource organize.move_selected_trash}" />
+                </StackPanel>
+              </Button>
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock FontWeight="SemiBold" Text="{Binding SelectedDuplicateCount}" />
+                <TextBlock Text="{DynamicResource organize.selected_copies}" />
+                <TextBlock Classes="caption" Text="{Binding SelectedDuplicateSizeText}" />
+              </StackPanel>
+            </DockPanel>
+
+            <Border IsVisible="{Binding AllCopiesWarningInSelection}" Background="{DynamicResource WarningFaintBrush}"
+                    BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1"
+                    CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="10,7">
+              <TextBlock Classes="caption" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"
+                         Text="{DynamicResource organize.all_copies_warning}" />
+            </Border>
+
+            <Border IsVisible="{Binding IsConfirmingDuplicateTrash}" Background="{DynamicResource DangerFaintBrush}"
+                    BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1"
+                    CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="12,8">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                  <Button Content="{DynamicResource common.cancel}" Command="{Binding CancelTrashSelectedDuplicatesCommand}" />
+                  <Button Classes="danger" Content="{DynamicResource organize.confirm_trash_btn}" Command="{Binding ConfirmTrashSelectedDuplicatesCommand}" />
+                </StackPanel>
+                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{DynamicResource organize.confirm_trash_text}" TextWrapping="Wrap" />
+              </DockPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card" Padding="24" IsVisible="{Binding NoDuplicatesFound}">
+          <TextBlock Classes="muted" HorizontalAlignment="Center" Text="{DynamicResource organize.no_duplicates}" />
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding DuplicateGroups}" IsVisible="{Binding HasDuplicateGroups}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="10" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DuplicateGroupViewModel">
+              <Border Classes="card" Padding="16,12">
+                <StackPanel Spacing="10">
+                  <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                      <Button Padding="10,4" Command="{Binding SelectDuplicatesKeepOldestCommand}"
+                              Content="{DynamicResource organize.select_except_oldest}" />
+                      <Button Classes="ghost" Padding="8,4" Command="{Binding ClearSelectionCommand}"
+                              Content="{DynamicResource organize.clear_selection}" />
+                    </StackPanel>
+                    <StackPanel Spacing="3">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock FontWeight="SemiBold" FontSize="14.5" Text="{Binding HeaderTitle}" />
+                        <Border Classes="badge">
+                          <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding CopyCountText}" />
+                        </Border>
+                        <Border Classes="status warn">
+                          <TextBlock Text="{Binding WastedText}" />
+                        </Border>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="caption" Text="{Binding FileSizeText}" />
+                        <TextBlock Classes="caption" Text="·" />
+                        <TextBlock Classes="caption" Text="{Binding ShortHash}" ToolTip.Tip="{Binding FullHash}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </DockPanel>
+
+                  <ItemsControl ItemsSource="{Binding Copies}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Spacing="4" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:DuplicateCopyViewModel">
+                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="10,6">
+                          <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                              <Border Classes="badge" Classes.ok="{Binding IsOldestReference}">
+                                <TextBlock FontSize="11" Text="{Binding RoleBadge}" />
+                              </Border>
+                              <TextBlock Classes="caption" Text="{Binding ModifiedText}" />
+                            </StackPanel>
+                            <CheckBox IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding FullPath}">
+                              <StackPanel Spacing="1">
+                                <TextBlock FontWeight="Medium" Text="{Binding FileName}" />
+                                <TextBlock Classes="caption" Text="{Binding FullPath}" TextTrimming="CharacterEllipsis" MaxWidth="520" ToolTip.Tip="{Binding FullPath}" />
+                              </StackPanel>
+                            </CheckBox>
+                          </DockPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- TAB 2: Storage Overview & File Organization Tools -->
+      <StackPanel Spacing="14" IsVisible="{Binding IsFilesTab}">
+        <!-- Storage Usage Breakdown -->
+        <Border Classes="card" Padding="18,14">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="{DynamicResource organize.storage_breakdown}" />
+            <ItemsControl ItemsSource="{Binding TypeBreakdown}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="8" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TypeBreakdownItem">
+                  <Grid ColumnDefinitions="120,*,90,60" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding Label}" VerticalAlignment="Center" />
+                    <ProgressBar Grid.Column="1" Classes="soft" Value="{Binding ShareValue}" Maximum="100" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="caption" Text="{Binding SizeText}" TextAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Classes="caption" Text="{Binding ShareText}" TextAlignment="Right" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- File Filters & Safe Operations -->
+        <Border Classes="card" Padding="18,14">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,10,140,10,130,10,150">
+              <TextBox Grid.Column="0" Classes="clearButton" Text="{Binding Search}"
+                       PlaceholderText="{DynamicResource common.search}"
+                       AutomationProperties.Name="{DynamicResource common.search}" />
+              <ComboBox Grid.Column="2" ItemsSource="{Binding ExtensionFilters}" SelectedItem="{Binding SelectedExtensionFilter}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource organize.filter_ext}" />
+              <ComboBox Grid.Column="4" ItemsSource="{Binding SizeFilters}" SelectedItem="{Binding SelectedSizeFilter}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource organize.filter_size}" />
+              <ComboBox Grid.Column="6" ItemsSource="{Binding DateFilters}" SelectedItem="{Binding SelectedDateFilter}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource organize.filter_date}" />
+            </Grid>
+
+            <!-- Explicit User Actions Toolbar -->
+            <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasSelectedExplorerFiles}">
+              <Button Margin="0,0,8,6" Click="OnMoveSelectedToFolder" Content="{DynamicResource organize.move_to_folder}" />
+              <TextBox Width="200" Margin="0,0,6,6" Text="{Binding RenameNewName}" PlaceholderText="{DynamicResource organize.rename_placeholder}"
+                       AutomationProperties.Name="{DynamicResource organize.rename_placeholder}" />
+              <Button Margin="0,0,8,6" Command="{Binding RenameSelectedFileCommand}" Content="{DynamicResource organize.rename_btn}" />
+              <Button Classes="danger" Margin="0,0,8,6" Command="{Binding RequestTrashExplorerSelectedCommand}"
+                      Content="{DynamicResource organize.move_selected_trash}" />
+            </WrapPanel>
+
+            <Border IsVisible="{Binding IsConfirmingExplorerTrash}" Background="{DynamicResource DangerFaintBrush}"
+                    BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1"
+                    CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="12,8">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                  <Button Content="{DynamicResource common.cancel}" Command="{Binding CancelTrashExplorerSelectedCommand}" />
+                  <Button Classes="danger" Content="{DynamicResource organize.confirm_trash_btn}" Command="{Binding ConfirmTrashExplorerSelectedCommand}" />
+                </StackPanel>
+                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{DynamicResource organize.confirm_trash_text}" TextWrapping="Wrap" />
+              </DockPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding FilteredFiles}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="6" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ScannedFileViewModel">
+                  <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="{DynamicResource SoftRadiusSmall}" Padding="10,7">
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Classes="caption" Text="{Binding SizeText}" />
+                        <TextBlock Classes="caption" Text="{Binding ModifiedText}" />
+                        <Button Classes="ghost" Padding="6,3" Command="{Binding OpenFileCommand}" Content="{DynamicResource home.open_file}" />
+                        <Button Classes="ghost" Padding="6,3" Command="{Binding OpenFolderCommand}" Content="{DynamicResource home.open_folder}" />
+                      </StackPanel>
+                      <CheckBox IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding FullPath}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Border Classes="badge">
+                            <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding ExtensionBadge}" />
+                          </Border>
+                          <StackPanel>
+                            <TextBlock FontWeight="Medium" Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                            <TextBlock Classes="caption" Text="{Binding DirectoryPath}" TextTrimming="CharacterEllipsis" MaxWidth="360" ToolTip.Tip="{Binding FullPath}" />
+                          </StackPanel>
+                        </StackPanel>
+                      </CheckBox>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Inaccessible directories/files notice -->
+      <Border Classes="card" Padding="14" IsVisible="{Binding HasInaccessiblePaths}">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{DynamicResource organize.inaccessible_title}" />
+          <ItemsControl ItemsSource="{Binding InaccessiblePaths}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Classes="caption" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
   </StackPanel>
 </UserControl>
