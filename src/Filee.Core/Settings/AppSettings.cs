@@ -60,7 +60,7 @@ public sealed class ThemeSettings
     public ThemeMode Mode { get; set; } = ThemeMode.System;
 
     /// <summary>Accent colour as <c>#RRGGBB</c>.</summary>
-    public string Accent { get; set; } = "#7F77DD";
+    public string Accent { get; set; } = "#7C6CFF";
 
     /// <summary>Active curated preset key (e.g. "mint", "peach") when a coordinated light/dark pair is used; null for custom choices.</summary>
     public string? PresetKey { get; set; }
@@ -389,6 +389,18 @@ public sealed class AppSettings
 
     /// <summary>Every conversion keeps the created and modified dates of the original, whatever the preset says.</summary>
     public bool KeepFileDates { get; set; }
+
+    /// <summary>Preserve original files by default instead of replacing or deleting them.</summary>
+    public bool PreserveOriginalFiles { get; set; } = true;
+
+    /// <summary>Show toast/completion notifications when a conversion finishes.</summary>
+    public bool NotifyOnComplete { get; set; } = true;
+
+    /// <summary>Show error notifications when a conversion fails.</summary>
+    public bool NotifyOnError { get; set; } = true;
+
+    /// <summary>Start FileFlow minimized in the system tray when launched at system sign-in.</summary>
+    public bool StartMinimized { get; set; }
 
     /// <summary>
     /// Files dropped or picked on the Home page wait in its list (<c>true</c>), instead of opening the donut for each drop.

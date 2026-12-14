@@ -86,6 +86,22 @@ public sealed class FileResult
     /// renderer's substitutions; the UI can offer trusted sources afterwards.
     /// </summary>
     public IReadOnlyList<string> MissingFonts { get; set; } = [];
+
+    /// <summary>Original size in bytes captured before conversion (0 if unknown or a folder).</summary>
+    public long SourceBytes { get; set; }
+
+    /// <summary>Resulting size in bytes of the produced output(s) (0 if failed, skipped, or folder).</summary>
+    public long OutputBytes { get; set; }
+
+    private readonly CancellationTokenSource _fileCts = new();
+
+    /// <summary>Cancellation token for this individual file, linked to the parent job.</summary>
+    public CancellationToken CancellationToken => _fileCts.Token;
+
+    /// <summary>Cancels only this individual file.</summary>
+    public void Cancel() => _fileCts.Cancel();
+
+    internal void DisposeTokens() => _fileCts.Dispose();
 }
 
 /// <summary>The source, target and constraints of a route planning request.</summary>
@@ -96,6 +112,9 @@ public sealed record RouteRequest(string Source, string Target, bool Frames = fa
 public sealed class ConversionJob
 {
     private readonly CancellationTokenSource _cts = new();
+    private readonly object _pauseLock = new();
+    private TaskCompletionSource? _pauseTcs;
+    private volatile bool _isPaused;
 
     /// <param name="fetcher">Saves sources that aren't files yet before they are converted (files from a browser).</param>
     public ConversionJob(IReadOnlyList<string> sources, Preset preset, string presetDisplayName, ISourceFetcher? fetcher = null,
@@ -116,6 +135,77 @@ public sealed class ConversionJob
 
     public string Id { get; } = Guid.NewGuid().ToString("N")[..10];
     public DateTime CreatedAt { get; } = DateTime.Now;
+    public DateTime? StartedAt { get; internal set; }
+    public DateTime? CompletedAt { get; internal set; }
+
+    /// <summary>Whether the job is currently paused between steps/files.</summary>
+    public bool IsPaused => _isPaused;
+
+    /// <summary>
+    /// Pauses processing before the next queued step or file starts (active native processes finish their current step).
+    /// </summary>
+    public void Pause()
+    {
+        if (State is not (JobState.Queued or JobState.Running) || CancellationToken.IsCancellationRequested)
+            return;
+        lock (_pauseLock)
+        {
+            if (_isPaused)
+                return;
+            _isPaused = true;
+            _pauseTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+        PauseChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Resumes a paused job.</summary>
+    public void Resume()
+    {
+        TaskCompletionSource? toRelease = null;
+        lock (_pauseLock)
+        {
+            if (!_isPaused)
+                return;
+            _isPaused = false;
+            toRelease = _pauseTcs;
+            _pauseTcs = null;
+        }
+        toRelease?.TrySetResult();
+        PauseChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Raised when <see cref="IsPaused"/> changes.</summary>
+    public event EventHandler? PauseChanged;
+
+    /// <summary>Waits asynchronously while paused, respecting cancellation.</summary>
+    public async Task WaitIfPausedAsync(CancellationToken cancellationToken)
+    {
+        Task? waitTask;
+        lock (_pauseLock)
+        {
+            if (!_isPaused)
+                return;
+            waitTask = _pauseTcs?.Task;
+        }
+        if (waitTask is not null)
+            await waitTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Estimates remaining time based on elapsed run time and current progress; null if unreliable.</summary>
+    public TimeSpan? EstimatedRemaining()
+    {
+        if (State != JobState.Running || IsPaused || StartedAt is not { } started)
+            return null;
+        var progress = Progress;
+        if (progress <= 0.03 || progress >= 1.0)
+            return null;
+        var elapsed = DateTime.Now - started;
+        if (elapsed.TotalSeconds < 1.0)
+            return null;
+        var totalEstimatedSeconds = elapsed.TotalSeconds / progress;
+        var remainingSeconds = Math.Max(0, totalEstimatedSeconds - elapsed.TotalSeconds);
+        return TimeSpan.FromSeconds(remainingSeconds);
+    }
 
     /// <summary>The source files, as <see cref="FileResult.SourcePath"/> currently names them.</summary>
     public IReadOnlyList<string> Sources => Files.Select(f => f.SourcePath).ToList();
@@ -169,7 +259,18 @@ public sealed class ConversionJob
     }
 
     /// <summary>Requests cancellation. Running engines stop as soon as they can.</summary>
-    public void Cancel() => _cts.Cancel();
+    public void Cancel()
+    {
+        Resume();
+        _cts.Cancel();
+    }
+
+    /// <summary>Requests cancellation of one file inside this job.</summary>
+    public void CancelFile(FileResult file)
+    {
+        if (file.State is FileState.Pending or FileState.Running)
+            file.Cancel();
+    }
 }
 
 /// <summary>

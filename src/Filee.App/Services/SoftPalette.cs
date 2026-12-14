@@ -11,8 +11,11 @@ namespace Filee.App.Services;
 
 internal static class SoftPalette
 {
-    /// <summary>The default accent colour (the first swatch of the Theme page).</summary>
-    public const string DefaultAccent = "#7F77DD";
+    /// <summary>The default light accent colour (#6957E8).</summary>
+    public const string DefaultAccent = "#6957E8";
+
+    /// <summary>The default dark accent colour (#7C6CFF).</summary>
+    public const string DefaultDarkAccent = "#7C6CFF";
 
     /// <summary>The default corner radius (ThemeSettings.CornerRadius).</summary>
     public const double DefaultCornerRadius = 16;

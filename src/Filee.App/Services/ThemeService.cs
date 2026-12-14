@@ -21,7 +21,7 @@ public sealed class ThemeService(IPlatformServices platform)
 
     /// <summary>Accent swatches offered in the Theme page.</summary>
     public static readonly IReadOnlyList<string> Swatches =
-        ["#7F77DD", "#1D9E75", "#D85A30", "#378ADD", "#D4537E", "#BA7517", "#639922", "#5F5E5A"];
+        ["#7C6CFF", "#6957E8", "#38BDF8", "#1D9E75", "#D85A30", "#D4537E", "#BA7517", "#5F5E5A"];
 
     /// <summary>Curated theme preset with coordinated light and dark accent colours.</summary>
     public sealed record ThemePreset(string Key, string LightHex, string DarkHex)
@@ -151,6 +151,18 @@ public sealed class ThemeService(IPlatformServices platform)
                 // Clear top-level so light/dark preset pair resolves correctly under System theme
                 SoftPalette.ClearTopLevelAccent(res);
             }
+            else if (IsDefaultBrandAccent(theme.Accent))
+            {
+                var lightDict = new ResourceDictionary();
+                var darkDict = new ResourceDictionary();
+                SoftPalette.ApplyAccent(lightDict, Color.Parse(SoftPalette.DefaultAccent));
+                SoftPalette.ApplyAccent(darkDict, Color.Parse(SoftPalette.DefaultDarkAccent));
+                ApplyCustomOverrides(lightDict, custom?.Light);
+                ApplyCustomOverrides(darkDict, custom?.Dark);
+                res.ThemeDictionaries[ThemeVariant.Light] = lightDict;
+                res.ThemeDictionaries[ThemeVariant.Dark] = darkDict;
+                SoftPalette.ClearTopLevelAccent(res);
+            }
             else
             {
                 SoftPalette.ApplyAccent(top, baseColor);
@@ -207,4 +219,8 @@ public sealed class ThemeService(IPlatformServices platform)
 
     /// <summary>Relative luminance 0..1 (sRGB approximation).</summary>
     public static double Luminance(Color c) => SoftPalette.Luminance(c);
+
+    private static bool IsDefaultBrandAccent(string? hex) =>
+        string.Equals(hex, SoftPalette.DefaultAccent, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(hex, SoftPalette.DefaultDarkAccent, StringComparison.OrdinalIgnoreCase);
 }

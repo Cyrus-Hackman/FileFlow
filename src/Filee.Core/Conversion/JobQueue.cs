@@ -105,6 +105,7 @@ public sealed partial class JobQueue : IAsyncDisposable
 
     private async Task RunJobAsync(ConversionJob job)
     {
+        job.StartedAt = DateTime.Now;
         job.State = JobState.Running;
         Notify(job);
 
@@ -114,6 +115,16 @@ public sealed partial class JobQueue : IAsyncDisposable
         {
             if (job.Fetcher is { } fetcher)
                 await FetchSourcesAsync(job, fetcher);
+
+            foreach (var file in job.Files)
+            {
+                if (!file.IsFolder && File.Exists(file.SourcePath))
+                {
+                    try { file.SourceBytes = new FileInfo(file.SourcePath).Length; }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
 
             if (job.Preset.IsCopyToFolder)
                 await RunCopiesAsync(job);
@@ -159,18 +170,40 @@ public sealed partial class JobQueue : IAsyncDisposable
                         async (item, _) => await RunFileAsync(job, item.File, item.Index, planner, workDir, finalOutput: true));
             }
 
+            job.CompletedAt = DateTime.Now;
+            foreach (var file in job.Files)
+            {
+                long outBytes = 0;
+                foreach (var output in file.Outputs)
+                {
+                    if (File.Exists(output))
+                    {
+                        try { outBytes += new FileInfo(output).Length; }
+                        catch (IOException) { }
+                        catch (UnauthorizedAccessException) { }
+                    }
+                }
+                file.OutputBytes = outBytes;
+            }
+
             job.State = job.CancellationToken.IsCancellationRequested ? JobState.Cancelled
+                : job.Files.All(f => f.State is FileState.Done or FileState.Skipped or FileState.Cancelled) && job.Files.Any(f => f.State == FileState.Done)
+                    ? (job.Files.Any(f => f.State == FileState.Cancelled) ? JobState.CompletedWithErrors : JobState.Completed)
                 : job.Files.All(f => f.State is FileState.Done or FileState.Skipped) ? JobState.Completed
                 : job.Files.Any(f => f.State == FileState.Done) ? JobState.CompletedWithErrors
+                : job.Files.All(f => f.State == FileState.Cancelled) ? JobState.Cancelled
                 : JobState.Failed;
         }
         catch (Exception ex)
         {
             _log.LogError(ex, "Job {Job} failed", job.Id);
+            job.CompletedAt = DateTime.Now;
             job.State = JobState.Failed;
         }
         finally
         {
+            foreach (var file in job.Files)
+                file.DisposeTokens();
             lock (_reservedOutputs)
             {
                 foreach (var output in job.Outputs)
@@ -1110,10 +1143,21 @@ public sealed partial class JobQueue : IAsyncDisposable
         ConversionJob job, FileResult file, int index, RoutePlanner planner, string workDir, bool finalOutput,
         string intermediate = "pdf", double ceiling = 1, Preset? options = null)
     {
-        var ct = job.CancellationToken;
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(job.CancellationToken, file.CancellationToken);
+        var ct = linkedCts.Token;
         var runWith = options ?? job.Preset;
         if (Stopped(file))
             return [];
+        try
+        {
+            await job.WaitIfPausedAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            file.State = FileState.Cancelled;
+            Notify(job);
+            return [];
+        }
         var source = file.IsFolder ? FormatRegistry.FindById(FormatRegistry.Folder) : FormatRegistry.Detect(file.SourcePath);
         if (source is null)
             return Fail(file, "error.unsupported_source", "." + FormatRegistry.ExtensionOf(file.SourcePath));
@@ -1304,6 +1348,7 @@ public sealed partial class JobQueue : IAsyncDisposable
                 var outputs = new List<string>();
                 foreach (var input in inputs)
                 {
+                    await job.WaitIfPausedAsync(ct);
                     ct.ThrowIfCancellationRequested();
                     var stepIndex = s;
                     var progress = new Progress<double>(p =>
