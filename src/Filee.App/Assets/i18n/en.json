@@ -2356,5 +2356,13 @@
   "history.repeat_unavailable": "Original source file(s) could not be found to repeat this conversion.",
   "history.show_errors": "Show error details",
   "settings.title": "Settings",
-  "settings.subtitle": "Customize FileFlow appearance, default conversions, notifications, shortcuts, donut toolbar, and engines."
+  "settings.subtitle": "Customize FileFlow appearance, default conversions, notifications, shortcuts, donut toolbar, and engines.",
+  "general.start_minimized": "Start minimized in the background",
+  "general.preserve_originals": "Preserve original files by default",
+  "general.preserve_originals_hint": "Keep source files untouched unless a workflow explicitly removes them.",
+  "general.notifications": "Notifications",
+  "general.notify_complete": "Notify when conversions finish",
+  "general.notify_error": "Notify when a conversion fails",
+  "about.tagline": "Everything your files need. One place.",
+  "about.derived_from": "FileFlow is derived from Filee (github.com/KnifeLemon/Filee) by Myeonggu Kim (KnifeLemon)."
 }

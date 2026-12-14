@@ -56,6 +56,10 @@ public sealed partial class GeneralPageViewModel : ObservableObject, IDisposable
         _defaultFolder = output.CustomFolder;
         _keepFileDates = store.Settings.KeepFileDates;
         _collectDroppedFiles = store.Settings.CollectDroppedFiles;
+        _preserveOriginalFiles = store.Settings.PreserveOriginalFiles;
+        _notifyOnComplete = store.Settings.NotifyOnComplete;
+        _notifyOnError = store.Settings.NotifyOnError;
+        _startMinimized = store.Settings.StartMinimized;
         _browserFolder = store.Settings.BrowserDrops.Folder;
         _saveOnlyConverted = store.Settings.BrowserDrops.SaveOnlyConverted;
         _allowLocalNetwork = store.Settings.BrowserDrops.AllowLocalNetwork;
@@ -111,6 +115,10 @@ public sealed partial class GeneralPageViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _keepFileDates;
 
     [ObservableProperty] private bool _collectDroppedFiles;
+    [ObservableProperty] private bool _preserveOriginalFiles;
+    [ObservableProperty] private bool _notifyOnComplete;
+    [ObservableProperty] private bool _notifyOnError;
+    [ObservableProperty] private bool _startMinimized;
     [ObservableProperty] private bool _zipGeoResults;
 
     /// <summary>Where files dragged from a browser are saved; empty for the Downloads folder.</summary>
@@ -169,6 +177,14 @@ public sealed partial class GeneralPageViewModel : ObservableObject, IDisposable
     partial void OnKeepFileDatesChanged(bool value) => Save(s => s.KeepFileDates = value);
 
     partial void OnCollectDroppedFilesChanged(bool value) => Save(s => s.CollectDroppedFiles = value);
+
+    partial void OnPreserveOriginalFilesChanged(bool value) => Save(s => s.PreserveOriginalFiles = value);
+
+    partial void OnNotifyOnCompleteChanged(bool value) => Save(s => s.NotifyOnComplete = value);
+
+    partial void OnNotifyOnErrorChanged(bool value) => Save(s => s.NotifyOnError = value);
+
+    partial void OnStartMinimizedChanged(bool value) => Save(s => s.StartMinimized = value);
 
     partial void OnZipGeoResultsChanged(bool value) => Save(s => s.ZipGeoResults = value);
 

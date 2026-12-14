@@ -45,6 +45,7 @@
           <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" MinWidth="240" AutomationProperties.Name="{DynamicResource general.language}" />
         </StackPanel>
         <ToggleSwitch Content="{DynamicResource general.start_with_system}" IsChecked="{Binding StartWithSystem}" IsEnabled="{Binding CanChangeSystemIntegration}" />
+        <ToggleSwitch Content="{DynamicResource general.start_minimized}" IsChecked="{Binding StartMinimized}" />
         <ToggleSwitch x:Name="ShowInDockSwitch" Content="{DynamicResource general.show_in_dock}"
                       IsChecked="{Binding ShowInDock}" IsVisible="{Binding SupportsDockVisibility}" />
         <ToggleSwitch x:Name="ShowMenuBarIconSwitch" Content="{Binding ShowIconText}"
@@ -94,6 +95,8 @@
         </StackPanel>
         <ToggleSwitch Content="{DynamicResource general.keep_dates}" IsChecked="{Binding KeepFileDates}" />
         <TextBlock Classes="caption" TextWrapping="Wrap" Text="{DynamicResource general.keep_dates_hint}" Margin="0,-6,0,0" />
+        <ToggleSwitch Content="{DynamicResource general.preserve_originals}" IsChecked="{Binding PreserveOriginalFiles}" />
+        <TextBlock Classes="caption" TextWrapping="Wrap" Text="{DynamicResource general.preserve_originals_hint}" Margin="0,-6,0,0" />
         <ToggleSwitch Content="{DynamicResource general.collect_dropped}" IsChecked="{Binding CollectDroppedFiles}" />
         <TextBlock Classes="caption" TextWrapping="Wrap" Text="{DynamicResource general.collect_dropped_hint}" Margin="0,-6,0,0" />
         <ToggleSwitch Content="{DynamicResource general.zip_geo}" IsChecked="{Binding ZipGeoResults}" />
@@ -156,6 +159,14 @@
         </StackPanel>
       </Border>
     </Grid>
+
+    <Border Classes="card">
+      <StackPanel Spacing="10">
+        <TextBlock Classes="h2" Text="{DynamicResource general.notifications}" />
+        <ToggleSwitch Content="{DynamicResource general.notify_complete}" IsChecked="{Binding NotifyOnComplete}" />
+        <ToggleSwitch Content="{DynamicResource general.notify_error}" IsChecked="{Binding NotifyOnError}" />
+      </StackPanel>
+    </Border>
 
     <Border Classes="card">
       <StackPanel Spacing="14">
