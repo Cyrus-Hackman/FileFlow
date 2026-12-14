@@ -221,7 +221,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         var next = IsDarkTheme ? ThemeMode.Light : ThemeMode.Dark;
         _store.Settings.Theme.Mode = next;
-        _theme?.Apply(_store.Settings.Theme, _loc.CurrentLanguage, CustomTheme.TryLoad(_store.Directory));
+        _theme?.Apply(_store.Settings.Theme, _loc.Language, CustomTheme.Load(_store.Directory, _log));
         _store.SaveSettings();
         OnPropertyChanged(nameof(IsDarkTheme));
     }
