@@ -70,13 +70,13 @@
                               Command="{Binding $parent[UserControl].((vm:PdfToolsPageViewModel)DataContext).MoveDocumentUpCommand}"
                               CommandParameter="{Binding}"
                               AutomationProperties.Name="{DynamicResource pdf.move_up}">
-                        <PathIcon Width="11" Height="11" Data="{StaticResource Icon.ArrowUp}" />
+                        <PathIcon Width="11" Height="11" Data="{StaticResource Icon.ChevronUp}" />
                       </Button>
                       <Button Classes="icon" Padding="5"
                               Command="{Binding $parent[UserControl].((vm:PdfToolsPageViewModel)DataContext).MoveDocumentDownCommand}"
                               CommandParameter="{Binding}"
                               AutomationProperties.Name="{DynamicResource pdf.move_down}">
-                        <PathIcon Width="11" Height="11" Data="{StaticResource Icon.ArrowDown}" />
+                        <PathIcon Width="11" Height="11" Data="{StaticResource Icon.ChevronDown}" />
                       </Button>
                       <Button Classes="icon danger" Padding="5"
                               Command="{Binding $parent[UserControl].((vm:PdfToolsPageViewModel)DataContext).RemoveDocumentCommand}"
