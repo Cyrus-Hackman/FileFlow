@@ -57,7 +57,7 @@ if [ ""${SHIM_FAIL_POST_VALIDATION:-0}"" = ""1"" ]; then
         *.staging-*)
             ""$REAL_MV"" ""$@""
             res=$?
-            rm -f ""$2/.filee-package""
+            rm -f ""$2/.fileflow-package""
             exit ""$res""
             ;;
     esac
@@ -71,7 +71,7 @@ if [ ""${SHIM_FAIL_CLEANUP_FAILED_DIR:-0}"" = ""1"" ]; then
             mkdir -p ""$2/locked-folder""
             touch ""$2/locked-folder/file""
             chmod 555 ""$2/locked-folder""
-            rm -f ""$2/.filee-package""
+            rm -f ""$2/.fileflow-package""
             exit ""$res""
             ;;
     esac
@@ -82,7 +82,7 @@ if [ ""${SHIM_FAIL_QUARANTINE:-0}"" = ""1"" ]; then
         *.staging-*)
             ""$REAL_MV"" ""$@""
             res=$?
-            rm -f ""$2/.filee-package""
+            rm -f ""$2/.fileflow-package""
             exit ""$res""
             ;;
     esac
@@ -150,10 +150,10 @@ exec ""$REAL_MV"" ""$@""
         var (exitCode, output, error) = RunInstaller(env.SourceDir, env.DataDir, env.HomeDir);
 
         Assert.True(exitCode == 0, $"Install failed with code {exitCode}. Output: {output}. Error: {error}");
-        Assert.Contains("Installed Filee at", output);
+        Assert.Contains("Installed FileFlow at", output);
 
         var installDir = Path.Combine(env.DataDir, "filee", "application");
-        Assert.True(File.Exists(Path.Combine(installDir, "Filee")));
+        Assert.True(File.Exists(Path.Combine(installDir, "FileFlow")));
         Assert.True(File.Exists(Path.Combine(installDir, "filee-cli")));
         Assert.False(File.Exists(Path.Combine(installDir, "filee.portable")));
         Assert.True(File.Exists(Path.Combine(env.SourceDir, "filee.portable")));
@@ -161,21 +161,21 @@ exec ""$REAL_MV"" ""$@""
         Assert.True(File.Exists(Path.Combine(env.SourceDir, "data", "engines", "keep.txt")));
         Assert.Equal("v1.0.0", File.ReadAllText(Path.Combine(installDir, "version.txt")).Trim());
 
-        var markerPath = Path.Combine(installDir, ".filee-package");
+        var markerPath = Path.Combine(installDir, ".fileflow-package");
         Assert.True(File.Exists(markerPath));
-        Assert.Equal("com.filee.app", File.ReadAllText(markerPath).Trim());
+        Assert.Equal("com.fileflow.app", File.ReadAllText(markerPath).Trim());
         Assert.False(File.Exists(Path.Combine(installDir, ".filee-upgrade-token")));
 
         var launcherPath = Path.Combine(env.HomeDir, ".local", "bin", "filee");
         Assert.True(File.Exists(launcherPath));
         Assert.Equal(Path.Combine(installDir, "filee-cli"), File.ResolveLinkTarget(launcherPath, true)?.FullName);
 
-        var desktopPath = Path.Combine(env.DataDir, "applications", "com.filee.app.desktop");
+        var desktopPath = Path.Combine(env.DataDir, "applications", "com.fileflow.app.desktop");
         Assert.True(File.Exists(desktopPath));
         var desktopEntry = File.ReadAllText(desktopPath);
-        Assert.Contains("X-Filee-Managed=true", desktopEntry);
+        Assert.Contains("X-FileFlow-Managed=true", desktopEntry);
         // GNOME picks the taskbar icon by matching the window's WM_CLASS to StartupWMClass.
-        Assert.Contains("StartupWMClass=Filee", desktopEntry);
+        Assert.Contains("StartupWMClass=FileFlow", desktopEntry);
     }
 
     [Fact]
@@ -208,14 +208,14 @@ exec ""$REAL_MV"" ""$@""
 
         var installDir = Path.Combine(env.DataDir, "filee", "application");
 
-        // Simulate user downloaded engines in ~/.local/share/Filee/engines
-        var engineDir = Path.Combine(env.DataDir, "Filee", "engines", "ffmpeg");
+        // Simulate user downloaded engines in ~/.local/share/FileFlow/engines
+        var engineDir = Path.Combine(env.DataDir, "FileFlow", "engines", "ffmpeg");
         Directory.CreateDirectory(engineDir);
         var mockEngineBinary = Path.Combine(engineDir, "ffmpeg");
         File.WriteAllText(mockEngineBinary, "ffmpeg-binary-data");
 
-        // Simulate user settings in ~/.config/Filee
-        var configDir = Path.Combine(env.HomeDir, ".config", "Filee");
+        // Simulate user settings in ~/.config/FileFlow
+        var configDir = Path.Combine(env.HomeDir, ".config", "FileFlow");
         Directory.CreateDirectory(configDir);
         var mockSettings = Path.Combine(configDir, "settings.json");
         File.WriteAllText(mockSettings, "{\"custom\": true}");
@@ -227,7 +227,7 @@ exec ""$REAL_MV"" ""$@""
         // Run upgrade
         var (exitCode2, output2, error2) = RunInstaller(v2Source, env.DataDir, env.HomeDir, "--upgrade");
         Assert.True(exitCode2 == 0, $"Upgrade failed with code {exitCode2}. Output: {output2}. Error: {error2}");
-        Assert.Contains("Upgraded Filee at", output2);
+        Assert.Contains("Upgraded FileFlow at", output2);
 
         // Verify application was updated to v2.0.0
         Assert.Equal("v2.0.0", File.ReadAllText(Path.Combine(installDir, "version.txt")).Trim());
@@ -246,7 +246,7 @@ exec ""$REAL_MV"" ""$@""
         // Verify launcher symlink, package marker, and token cleanup
         var launcherPath = Path.Combine(env.HomeDir, ".local", "bin", "filee");
         Assert.Equal(Path.Combine(installDir, "filee-cli"), File.ResolveLinkTarget(launcherPath, true)?.FullName);
-        Assert.Equal("com.filee.app", File.ReadAllText(Path.Combine(installDir, ".filee-package")).Trim());
+        Assert.Equal("com.fileflow.app", File.ReadAllText(Path.Combine(installDir, ".fileflow-package")).Trim());
         Assert.False(File.Exists(Path.Combine(installDir, ".filee-upgrade-token")));
     }
 
@@ -274,7 +274,7 @@ exec ""$REAL_MV"" ""$@""
         RunInstaller(env.SourceDir, env.DataDir, env.HomeDir);
 
         var installDir = Path.Combine(env.DataDir, "filee", "application");
-        var markerPath = Path.Combine(installDir, ".filee-package");
+        var markerPath = Path.Combine(installDir, ".fileflow-package");
         File.WriteAllText(markerPath, "alien.app");
 
         var v2Source = Path.Combine(_root, "source-v2");
@@ -282,7 +282,7 @@ exec ""$REAL_MV"" ""$@""
 
         var (exitCode, output, error) = RunInstaller(v2Source, env.DataDir, env.HomeDir, "--upgrade");
         Assert.NotEqual(0, exitCode);
-        Assert.Contains("not installed by Filee", output + error);
+        Assert.Contains("not installed by FileFlow", output + error);
 
         // Original installation must be untouched
         Assert.Equal("v1.0.0", File.ReadAllText(Path.Combine(installDir, "version.txt")).Trim());
@@ -324,8 +324,8 @@ exec ""$REAL_MV"" ""$@""
         var installDir = Path.Combine(env.DataDir, "filee", "application");
         var quitLog = Path.Combine(env.DataDir, "quit.log");
 
-        // Replace Filee with a mock script that records --quit
-        var fileeScript = Path.Combine(installDir, "Filee");
+        // Replace FileFlow with a mock script that records --quit
+        var fileeScript = Path.Combine(installDir, "FileFlow");
         File.WriteAllText(fileeScript, $"#!/bin/sh\nif [ \"$1\" = \"--quit\" ]; then echo \"quit-called\" >> \"{quitLog}\"; exit 0; fi\nexit 0\n");
         File.SetUnixFileMode(fileeScript, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
@@ -357,12 +357,12 @@ exec ""$REAL_MV"" ""$@""
             new Dictionary<string, string> { ["SHIM_FAIL_ACTIVATION"] = "1" }, "--upgrade");
 
         Assert.NotEqual(0, exitCode);
-        Assert.Contains("Restored the previous Filee installation", output + error);
+        Assert.Contains("Restored the previous FileFlow installation", output + error);
 
         // Original installation must be safely restored
-        Assert.True(File.Exists(Path.Combine(installDir, "Filee")));
+        Assert.True(File.Exists(Path.Combine(installDir, "FileFlow")));
         Assert.Equal("v1.0.0", File.ReadAllText(Path.Combine(installDir, "version.txt")).Trim());
-        Assert.Equal("com.filee.app", File.ReadAllText(Path.Combine(installDir, ".filee-package")).Trim());
+        Assert.Equal("com.fileflow.app", File.ReadAllText(Path.Combine(installDir, ".fileflow-package")).Trim());
     }
 
     [Fact]
@@ -385,12 +385,12 @@ exec ""$REAL_MV"" ""$@""
 
         Assert.NotEqual(0, exitCode);
         Assert.Contains("Activated installation failed post-swap validation", output + error);
-        Assert.Contains("Restored the previous Filee installation", output + error);
+        Assert.Contains("Restored the previous FileFlow installation", output + error);
 
         // Original installation must be safely restored
-        Assert.True(File.Exists(Path.Combine(installDir, "Filee")));
+        Assert.True(File.Exists(Path.Combine(installDir, "FileFlow")));
         Assert.Equal("v1.0.0", File.ReadAllText(Path.Combine(installDir, "version.txt")).Trim());
-        Assert.Equal("com.filee.app", File.ReadAllText(Path.Combine(installDir, ".filee-package")).Trim());
+        Assert.Equal("com.fileflow.app", File.ReadAllText(Path.Combine(installDir, ".fileflow-package")).Trim());
     }
 
     [Fact]
@@ -420,7 +420,7 @@ exec ""$REAL_MV"" ""$@""
         var backupDirs = Directory.GetDirectories(fileeDir, ".backup-*");
         Assert.NotEmpty(backupDirs);
         var backupDir = backupDirs[0];
-        Assert.True(File.Exists(Path.Combine(backupDir, "Filee")));
+        Assert.True(File.Exists(Path.Combine(backupDir, "FileFlow")));
         Assert.Equal("v1.0.0", File.ReadAllText(Path.Combine(backupDir, "version.txt")).Trim());
 
         // Verify that the occupied conflict file was preserved and not overwritten
@@ -455,7 +455,7 @@ exec ""$REAL_MV"" ""$@""
         var backupDirs = Directory.GetDirectories(fileeDir, ".backup-*");
         Assert.NotEmpty(backupDirs);
         var backupDir = backupDirs[0];
-        Assert.True(File.Exists(Path.Combine(backupDir, "Filee")));
+        Assert.True(File.Exists(Path.Combine(backupDir, "FileFlow")));
         Assert.Equal("v1.0.0", File.ReadAllText(Path.Combine(backupDir, "version.txt")).Trim());
 
         // Verify that the unmanaged conflict was not touched
@@ -490,7 +490,7 @@ exec ""$REAL_MV"" ""$@""
         var backupDirs = Directory.GetDirectories(fileeDir, ".backup-*");
         Assert.NotEmpty(backupDirs);
         var backupDir = backupDirs[0];
-        Assert.True(File.Exists(Path.Combine(backupDir, "Filee")));
+        Assert.True(File.Exists(Path.Combine(backupDir, "FileFlow")));
         Assert.Equal("v1.0.0", File.ReadAllText(Path.Combine(backupDir, "version.txt")).Trim());
 
         var installDir = Path.Combine(fileeDir, "application");
@@ -522,14 +522,14 @@ exec ""$REAL_MV"" ""$@""
 
         // Verify that the destination was NOT deleted or removed via fallback
         var installDir = Path.Combine(env.DataDir, "filee", "application");
-        Assert.True(File.Exists(Path.Combine(installDir, "Filee")));
+        Assert.True(File.Exists(Path.Combine(installDir, "FileFlow")));
 
         // Verify that the backup directory still exists and holds the original installation
         var fileeDir = Path.Combine(env.DataDir, "filee");
         var backupDirs = Directory.GetDirectories(fileeDir, ".backup-*");
         Assert.NotEmpty(backupDirs);
         var backupDir = backupDirs[0];
-        Assert.True(File.Exists(Path.Combine(backupDir, "Filee")));
+        Assert.True(File.Exists(Path.Combine(backupDir, "FileFlow")));
         Assert.Equal("v1.0.0", File.ReadAllText(Path.Combine(backupDir, "version.txt")).Trim());
     }
 
@@ -550,12 +550,12 @@ exec ""$REAL_MV"" ""$@""
             new Dictionary<string, string> { ["SHIM_FAIL_CLEANUP_FAILED_DIR"] = "1" }, "--upgrade");
 
         Assert.NotEqual(0, exitCode);
-        Assert.Contains("Update failed. Restored the previous Filee installation", output + error);
+        Assert.Contains("Update failed. Restored the previous FileFlow installation", output + error);
         Assert.Contains("Quarantined failed update files preserved at:", output + error);
 
         // Verify that the old installation was successfully restored to application directory
         var installDir = Path.Combine(env.DataDir, "filee", "application");
-        Assert.True(File.Exists(Path.Combine(installDir, "Filee")));
+        Assert.True(File.Exists(Path.Combine(installDir, "FileFlow")));
         Assert.Equal("v1.0.0", File.ReadAllText(Path.Combine(installDir, "version.txt")).Trim());
 
         // Verify that the quarantined failed directory still exists on disk and was preserved
@@ -644,7 +644,7 @@ exec ""$REAL_MV"" ""$@""
         var backupDirs = Directory.GetDirectories(fileeDir, ".backup-*");
         Assert.NotEmpty(backupDirs);
         var backupDir = backupDirs[0];
-        Assert.True(File.Exists(Path.Combine(backupDir, "Filee")));
+        Assert.True(File.Exists(Path.Combine(backupDir, "FileFlow")));
         Assert.Equal("v1.0.0", File.ReadAllText(Path.Combine(backupDir, "version.txt")).Trim());
     }
 
@@ -665,7 +665,7 @@ exec ""$REAL_MV"" ""$@""
             new Dictionary<string, string> { ["_FILEE_TEST_FAIL_ACTIVATION"] = "1", ["_FILEE_TEST_HARNESS"] = "com.filee.test.harness" }, "--upgrade");
 
         Assert.True(exitCode == 0, $"Upgrade failed unexpectedly. Output: {output}. Error: {error}");
-        Assert.Contains("Upgraded Filee at", output);
+        Assert.Contains("Upgraded FileFlow at", output);
 
         var installDir = Path.Combine(env.DataDir, "filee", "application");
         Assert.Equal("v2.0.0", File.ReadAllText(Path.Combine(installDir, "version.txt")).Trim());
@@ -689,10 +689,10 @@ exec ""$REAL_MV"" ""$@""
         // Fresh install with spaces
         var (exitCode1, output1, error1) = RunInstaller(sourceDir, dataDir, homeDir);
         Assert.True(exitCode1 == 0, $"Fresh install failed. Output: {output1}. Error: {error1}");
-        Assert.Contains("Installed Filee at", output1);
+        Assert.Contains("Installed FileFlow at", output1);
 
         var installDir = Path.Combine(dataDir, "filee", "application");
-        Assert.True(File.Exists(Path.Combine(installDir, "Filee")));
+        Assert.True(File.Exists(Path.Combine(installDir, "FileFlow")));
         Assert.Equal("v1.0.0", File.ReadAllText(Path.Combine(installDir, "version.txt")).Trim());
 
         // Upgrade with spaces
@@ -701,7 +701,7 @@ exec ""$REAL_MV"" ""$@""
 
         var (exitCode2, output2, error2) = RunInstaller(v2Source, dataDir, homeDir, "--upgrade");
         Assert.True(exitCode2 == 0, $"Upgrade failed. Output: {output2}. Error: {error2}");
-        Assert.Contains("Upgraded Filee at", output2);
+        Assert.Contains("Upgraded FileFlow at", output2);
         Assert.Equal("v2.0.0", File.ReadAllText(Path.Combine(installDir, "version.txt")).Trim());
     }
 
@@ -717,17 +717,17 @@ exec ""$REAL_MV"" ""$@""
         Assert.Equal(0, exitCode1);
 
         var installDir = Path.Combine(env.DataDir, "filee", "application");
-        var activeFilee = Path.Combine(installDir, "Filee");
+        var activeFileFlow = Path.Combine(installDir, "FileFlow");
 
-        // Make the installed Filee binary fail if --quit is invoked
-        File.WriteAllText(activeFilee, "#!/bin/sh\nif [ \"$1\" = \"--quit\" ]; then exit 42; fi\nexit 0\n");
-        File.SetUnixFileMode(activeFilee, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        // Make the installed FileFlow binary fail if --quit is invoked
+        File.WriteAllText(activeFileFlow, "#!/bin/sh\nif [ \"$1\" = \"--quit\" ]; then exit 42; fi\nexit 0\n");
+        File.SetUnixFileMode(activeFileFlow, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
         // Prepare v2 payload
         var v2Dir = Path.Combine(_root, "source-v2-" + Guid.NewGuid().ToString("N")[..8]);
         CreateMockPayload(v2Dir, "v2.0.0");
 
-        // Upgrade calls Filee --quit, which fails with code 42
+        // Upgrade calls FileFlow --quit, which fails with code 42
         var (failCode, failOut, failErr) = RunInstaller(v2Dir, env.DataDir, env.HomeDir, args: ["--upgrade"]);
         Assert.NotEqual(0, failCode);
         Assert.Contains("Could not gracefully shut down", failOut + failErr);
@@ -749,7 +749,7 @@ exec ""$REAL_MV"" ""$@""
     private void CreateMockPayload(string dir, string version)
     {
         Directory.CreateDirectory(dir);
-        var filee = Path.Combine(dir, "Filee");
+        var filee = Path.Combine(dir, "FileFlow");
         var cli = Path.Combine(dir, "filee-cli");
         var icon = Path.Combine(dir, "filee.png");
         var ver = Path.Combine(dir, "version.txt");

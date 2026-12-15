@@ -4,7 +4,7 @@ namespace Filee.Platform.MacOS;
 
 internal static class MacOSIntegrationFiles
 {
-    internal const string AgentLabel = "com.filee.app";
+    internal const string AgentLabel = "com.fileflow.app";
 
     internal static string LaunchAgent(string executablePath) => Plist(Dict(
         ("Label", AgentLabel),
@@ -36,7 +36,7 @@ internal static class MacOSIntegrationFiles
     /// defaults, which reads the key as a property list string.
     /// </summary>
     internal static string ServiceStatusKey =>
-        $"\"com.filee.app - {MacOSServicesProvider.MenuItem} - {MacOSServicesProvider.Message}\"";
+        $"\"com.fileflow.app - {MacOSServicesProvider.MenuItem} - {MacOSServicesProvider.Message}\"";
 
     /// <summary>On or off in the right-click menu and the Services menu, as System Settings writes it.</summary>
     internal static string ServiceStatus(bool enabled)

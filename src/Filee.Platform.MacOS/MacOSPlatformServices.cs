@@ -128,7 +128,7 @@ public sealed class MacOSPlatformServices : IPlatformServices
 
     private static void RemoveLegacyWorkflow()
     {
-        var workflow = Path.Combine(UserLibrary, "Services", "Filee.workflow");
+        var workflow = Path.Combine(UserLibrary, "Services", "FileFlow.workflow");
         if (Directory.Exists(workflow))
             Directory.Delete(workflow, recursive: true);
     }
