@@ -46,7 +46,7 @@ public class SetupOptionsTests
         ]);
         Assert.Equal(SetupUi.Silent, options.Ui);
         Assert.True(options.SuppressMessageBoxes);
-        Assert.Equal(@"C:\Tools\Filee", options.Directory);
+        Assert.Equal(@"C:\Tools\FileFlow", options.Directory);
         Assert.Equal("zhcn", options.Language);
         Assert.Equal("cli,desktopicon", options.Tasks);
         Assert.Equal("!startup", options.MergeTasks);
@@ -88,9 +88,9 @@ public class SetupOptionsTests
     }
 
     [Theory]
-    [InlineData("/DIR=\"C:\\Program Files\\Filee\"", @"C:\Program Files\Filee")]
-    [InlineData("/DIR=C:\\Program Files\\Filee", @"C:\Program Files\Filee")]
-    [InlineData("/dir=  D:\\Apps\\Filee  ", @"D:\Apps\Filee")]
+    [InlineData("/DIR=\"C:\\Program Files\\FileFlow\"", @"C:\Program Files\FileFlow")]
+    [InlineData("/DIR=C:\\Program Files\\Filee", @"C:\Program Files\FileFlow")]
+    [InlineData("/dir=  D:\\Apps\\Filee  ", @"D:\Apps\FileFlow")]
     public void Folders_with_or_without_quotes(string arg, string folder) =>
         Assert.Equal(folder, SetupOptions.Parse([arg]).Directory);
 

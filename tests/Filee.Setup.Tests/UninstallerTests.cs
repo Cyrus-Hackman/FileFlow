@@ -29,11 +29,11 @@ public class UninstallerTests
         Assert.Empty(later);
         // Filee cleaned up after itself first (Explorer menu, startup entry, downloaded engines), once and as the
         // signed-in user: those are that user's, and an elevated process can't reach the Filee they run.
-        Assert.Equal(["run-as-user Filee.exe --uninstall-cleanup"], bench.System.Calls.Where(c => c.Contains("--uninstall-cleanup", StringComparison.Ordinal)));
+        Assert.Equal(["run-as-user FileFlow.exe --uninstall-cleanup"], bench.System.Calls.Where(c => c.Contains("--uninstall-cleanup", StringComparison.Ordinal)));
         Assert.Contains("unregister-menu", bench.System.Calls);
         Assert.False(Directory.Exists(bench.InstallFolder));
-        Assert.False(File.Exists(Path.Combine(bench.Paths.CommonStartMenu, "Filee.lnk")));
-        Assert.False(File.Exists(Path.Combine(bench.Paths.CommonDesktop, "Filee.lnk")));
+        Assert.False(File.Exists(Path.Combine(bench.Paths.CommonStartMenu, "FileFlow.lnk")));
+        Assert.False(File.Exists(Path.Combine(bench.Paths.CommonDesktop, "FileFlow.lnk")));
         Assert.False(bench.Registry.KeyExists(Hive.LocalMachine, SetupNames.UninstallKey));
         var path = bench.Registry.Get(Hive.LocalMachine, SetupNames.MachineEnvironmentKey, "Path")!;
         Assert.Equal(@"%SystemRoot%\system32;C:\Tools", path.Text);
@@ -126,14 +126,14 @@ public class UninstallerTests
     {
         var (bench, record) = Installed();
         using var _ = bench;
-        bench.System.Running.Add(new RunningProgram(11, Path.Combine(bench.InstallFolder, "Filee.exe")));
-        // What Filee.exe does when the running Filee stays: exit code 1, before it removes anything (#1079).
+        bench.System.Running.Add(new RunningProgram(11, Path.Combine(bench.InstallFolder, "FileFlow.exe")));
+        // What FileFlow.exe does when the running Filee stays: exit code 1, before it removes anything (#1079).
         bench.System.Run = (_, _) => bench.System.Running.Count > 0 ? 1 : 0;
 
         var uninstaller = new Uninstaller(bench.Context);
         uninstaller.Run(bench.InstallFolder, record, deleteSettings: false, bench.Temp.Sub("trash"));
 
-        Assert.Equal(["run-as-user Filee.exe --uninstall-cleanup", "kill 11", "run-as-user Filee.exe --uninstall-cleanup"],
+        Assert.Equal(["run-as-user FileFlow.exe --uninstall-cleanup", "kill 11", "run-as-user FileFlow.exe --uninstall-cleanup"],
             bench.System.Calls.Where(c => c.Contains("--uninstall-cleanup", StringComparison.Ordinal) || c.StartsWith("kill", StringComparison.Ordinal)));
         Assert.False(uninstaller.CleanupFailed);
     }
@@ -143,15 +143,15 @@ public class UninstallerTests
     {
         var (bench, record) = Installed();
         using var _ = bench;
-        var command = $"\"{Path.Combine(bench.InstallFolder, "Filee.exe")}\" --background";
-        bench.Registry.SetString(Hive.CurrentUser, SetupNames.RunKey, "Filee", command.ToUpperInvariant());
+        var command = $"\"{Path.Combine(bench.InstallFolder, "FileFlow.exe")}\" --background";
+        bench.Registry.SetString(Hive.CurrentUser, SetupNames.RunKey, "FileFlow", command.ToUpperInvariant());
         bench.Registry.SetString(Hive.CurrentUser, SetupNames.RunKey, "Other", command);
         bench.System.Run = (_, _) => -1;
 
         var uninstaller = new Uninstaller(bench.Context);
         uninstaller.Run(bench.InstallFolder, record, deleteSettings: false, bench.Temp.Sub("trash"));
 
-        Assert.Null(bench.Registry.Get(Hive.CurrentUser, SetupNames.RunKey, "Filee"));
+        Assert.Null(bench.Registry.Get(Hive.CurrentUser, SetupNames.RunKey, "FileFlow"));
         Assert.Equal(command, bench.Registry.Get(Hive.CurrentUser, SetupNames.RunKey, "Other")?.Text);
         Assert.True(uninstaller.CleanupFailed);
         Assert.False(Directory.Exists(bench.InstallFolder));
@@ -162,13 +162,13 @@ public class UninstallerTests
     {
         var (bench, record) = Installed();
         using var _ = bench;
-        var portable = $"\"{Path.Combine(bench.InstallFolder + "-portable", "Filee.exe")}\" --background";
-        bench.Registry.SetString(Hive.CurrentUser, SetupNames.RunKey, "Filee", portable);
+        var portable = $"\"{Path.Combine(bench.InstallFolder + "-portable", "FileFlow.exe")}\" --background";
+        bench.Registry.SetString(Hive.CurrentUser, SetupNames.RunKey, "FileFlow", portable);
         bench.System.Run = (_, _) => 1;
 
         new Uninstaller(bench.Context).Run(bench.InstallFolder, record, deleteSettings: false, bench.Temp.Sub("trash"));
 
-        Assert.Equal(portable, bench.Registry.Get(Hive.CurrentUser, SetupNames.RunKey, "Filee")?.Text);
+        Assert.Equal(portable, bench.Registry.Get(Hive.CurrentUser, SetupNames.RunKey, "FileFlow")?.Text);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public class UninstallerTests
     {
         var (bench, record) = Installed();
         using var _ = bench;
-        bench.System.Running.Add(new RunningProgram(11, Path.Combine(bench.InstallFolder, "Filee.exe")));
+        bench.System.Running.Add(new RunningProgram(11, Path.Combine(bench.InstallFolder, "FileFlow.exe")));
         bench.System.CantBeEnded = true;
         var files = Directory.GetFiles(bench.InstallFolder, "*", SearchOption.AllDirectories);
 
@@ -200,7 +200,7 @@ public class UninstallerTests
             new Uninstaller(bench.Context).Run(bench.InstallFolder, record, deleteSettings: false, bench.Temp.Sub("trash")));
 
         Assert.Equal("installer.uninstall.still_running", error.TextKey);
-        Assert.True(File.Exists(Path.Combine(bench.InstallFolder, "Filee.exe")));
+        Assert.True(File.Exists(Path.Combine(bench.InstallFolder, "FileFlow.exe")));
         Assert.True(bench.Registry.KeyExists(Hive.LocalMachine, SetupNames.UninstallKey));
     }
 
@@ -224,7 +224,7 @@ public class UninstallerTests
         using var _ = bench;
         // Explorer showing its icon, or Apps in Settings: mapped as an image, which refuses opening it for writing as a
         // running program does. Nothing runs it, and it can be moved away.
-        var exe = Path.Combine(bench.InstallFolder, "Filee.exe");
+        var exe = Path.Combine(bench.InstallFolder, "FileFlow.exe");
         File.Copy(Path.Combine(Environment.SystemDirectory, "msimg32.dll"), exe, overwrite: true);
         var library = NativeLibrary.Load(exe);
         try
@@ -297,15 +297,15 @@ public class UninstallerTests
         Assert.True(File.Exists(uninstaller));
         Assert.NotNull(InstallRecord.Read(bench.InstallFolder));
 
-        // The first try took Filee.exe, and ran the cleanup: not having it now is no failure to warn about. A startup
+        // The first try took FileFlow.exe, and ran the cleanup: not having it now is no failure to warn about. A startup
         // entry that still points here goes all the same.
-        Assert.False(File.Exists(Path.Combine(bench.InstallFolder, "Filee.exe")));
-        var command = $"\"{Path.Combine(bench.InstallFolder, "Filee.exe")}\" --background";
-        bench.Registry.SetString(Hive.CurrentUser, SetupNames.RunKey, "Filee", command);
+        Assert.False(File.Exists(Path.Combine(bench.InstallFolder, "FileFlow.exe")));
+        var command = $"\"{Path.Combine(bench.InstallFolder, "FileFlow.exe")}\" --background";
+        bench.Registry.SetString(Hive.CurrentUser, SetupNames.RunKey, "FileFlow", command);
         var second = new Uninstaller(bench.Context);
         Assert.Empty(second.Run(bench.InstallFolder, InstallRecord.Read(bench.InstallFolder)!, deleteSettings: false, bench.Temp.Sub("trash")));
         Assert.False(second.CleanupFailed);
-        Assert.Null(bench.Registry.Get(Hive.CurrentUser, SetupNames.RunKey, "Filee"));
+        Assert.Null(bench.Registry.Get(Hive.CurrentUser, SetupNames.RunKey, "FileFlow"));
         Assert.Single(bench.System.Calls, c => c.Contains("--uninstall-cleanup", StringComparison.Ordinal));
         Assert.False(bench.Registry.KeyExists(Hive.LocalMachine, SetupNames.UninstallKey));
         Assert.False(Directory.Exists(bench.InstallFolder));
@@ -460,7 +460,7 @@ public class UninstallerTests
     public void Install_record_round_trip_and_bad_records()
     {
         using var temp = new TempFolder();
-        var record = new InstallRecord("2.0.0", InstallScope.User, ["Filee.exe", @"cli\filee.cmd"]);
+        var record = new InstallRecord("2.0.0", InstallScope.User, ["FileFlow.exe", @"cli\filee.cmd"]);
         File.WriteAllBytes(InstallRecord.PathIn(temp.Path), record.ToJson());
         var read = InstallRecord.Read(temp.Path)!;
         Assert.Equal(record.Version, read.Version);
@@ -492,12 +492,12 @@ public class PreviousInstallTests
     public void Inno_setups_app_path_is_enough_and_the_scope_is_kept_apart()
     {
         using var temp = new TempFolder();
-        temp.Write(@"Filee\Filee.exe");
-        temp.Write(@"Filee\unins000.exe");
+        temp.Write(@"FileFlow\FileFlow.exe");
+        temp.Write(@"FileFlow\unins000.exe");
         var registry = new MemoryRegistry();
-        registry.SetString(Hive.LocalMachine, SetupNames.UninstallKey, "Inno Setup: App Path", temp.Sub("Filee"));
+        registry.SetString(Hive.LocalMachine, SetupNames.UninstallKey, "Inno Setup: App Path", temp.Sub("FileFlow"));
         var previous = PreviousInstall.Find(registry, InstallScope.Machine)!;
-        Assert.Equal(temp.Sub("Filee"), previous.Folder);
+        Assert.Equal(temp.Sub("FileFlow"), previous.Folder);
         Assert.True(previous.ByInno);
         Assert.Null(previous.RecordedTasks);
         Assert.Contains("unins000.exe", previous.OwnedFiles());
@@ -509,7 +509,7 @@ public class PreviousInstallTests
     {
         using var temp = new TempFolder();
         var paths = SetupPaths.Sandbox(temp.Sub("pc"));
-        var folder = Path.GetDirectoryName(temp.Write(@"pc\Program Files\Filee\Filee.exe"))!;
+        var folder = Path.GetDirectoryName(temp.Write(@"pc\Program Files\FileFlow\FileFlow.exe"))!;
         var registry = new MemoryRegistry();
         registry.SetString(Hive.LocalMachine, SetupNames.UninstallKey, "InstallLocation", folder);
         // 1.x recorded the desktop icon and PATH, but the user deleted the shortcut since.
@@ -562,11 +562,11 @@ public class PathVariableTests
         using var temp = new TempFolder();
         var file = temp.Sub("registry.json");
         var registry = new MemoryRegistry(file);
-        registry.SetString(Hive.LocalMachine, SetupNames.UninstallKey, "DisplayName", "Filee");
+        registry.SetString(Hive.LocalMachine, SetupNames.UninstallKey, "DisplayName", "FileFlow");
         registry.SetNumber(Hive.LocalMachine, SetupNames.UninstallKey, "NoModify", 1);
         registry.SetString(Hive.LocalMachine, SetupNames.MachineEnvironmentKey, "Path", "%SystemRoot%", expandable: true);
         var again = new MemoryRegistry(file);
-        Assert.Equal("Filee", again.Get(Hive.LocalMachine, SetupNames.UninstallKey, "DisplayName")?.Text);
+        Assert.Equal("FileFlow", again.Get(Hive.LocalMachine, SetupNames.UninstallKey, "DisplayName")?.Text);
         Assert.Equal(1, again.Get(Hive.LocalMachine, SetupNames.UninstallKey, "NoModify")?.Value);
         Assert.True(again.Get(Hive.LocalMachine, SetupNames.MachineEnvironmentKey, "Path")!.Expandable);
         Assert.True(again.KeyExists(Hive.LocalMachine, @"Software\Microsoft\Windows\CurrentVersion\Uninstall"));
