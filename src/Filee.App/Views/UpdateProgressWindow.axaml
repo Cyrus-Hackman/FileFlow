@@ -2,8 +2,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Filee.App.Views.UpdateProgressWindow"
-        Title="Filee"
-        Icon="avares://Filee/Assets/Icons/filee.ico"
+        Title="FileFlow"
+        Icon="avares://FileFlow/Assets/Icons/filee.ico"
         Width="440"
         SizeToContent="Height"
         CanResize="False"
@@ -11,7 +11,7 @@
         ShowInTaskbar="False">
   <Border Classes="card" Margin="16" Padding="20">
     <DockPanel>
-      <Image DockPanel.Dock="Left" Source="avares://Filee/Assets/Icons/filee.png" Width="44" Height="44"
+      <Image DockPanel.Dock="Left" Source="avares://FileFlow/Assets/Icons/filee.png" Width="44" Height="44"
              VerticalAlignment="Top" Margin="0,0,16,0" />
       <StackPanel Spacing="10">
         <StackPanel Spacing="3">

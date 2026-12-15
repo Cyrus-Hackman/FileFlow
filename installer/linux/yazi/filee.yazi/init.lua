@@ -1,4 +1,4 @@
---- Yazi plugin to convert selected or hovered files with Filee offline converter
+--- Yazi plugin to convert selected or hovered files with FileFlow offline converter
 
 local get_targets = ya.sync(function()
 	local tab = cx.active
@@ -58,7 +58,7 @@ function M:entry()
 	local targets = get_targets()
 	if #targets == 0 then
 		ya.notify({
-			title = "Filee",
+			title = "FileFlow",
 			content = "No file selected or hovered",
 			level = "warn",
 			timeout = 3,
@@ -81,7 +81,7 @@ function M:entry()
 			{ on = "z", desc = "ZIP Archive" },
 			{ on = "x", desc = "Extract Archive" },
 			{ on = "c", desc = "Custom Format..." },
-			{ on = "d", desc = "Open in Filee Donut (GUI)" },
+			{ on = "d", desc = "Open in FileFlow Donut (GUI)" },
 		},
 	})
 
@@ -126,10 +126,10 @@ function M:entry()
 		end
 		format = val:gsub("^%.", ""):gsub("%s+", "")
 	elseif idx == 14 then
-		-- Open in Filee GUI Donut
+		-- Open in FileFlow GUI Donut
 		local home = os.getenv("HOME") or ""
 		local xdg_data = os.getenv("XDG_DATA_HOME")
-		local app_bin = (xdg_data and xdg_data:sub(1, 1) == "/" and xdg_data or (home .. "/.local/share")) .. "/filee/application/Filee"
+		local app_bin = (xdg_data and xdg_data:sub(1, 1) == "/" and xdg_data or (home .. "/.local/share")) .. "/filee/application/FileFlow"
 
 		local cmd = Command(app_bin)
 		cmd:arg("--convert")
@@ -139,16 +139,16 @@ function M:entry()
 		local child, err = cmd:spawn()
 		if not child then
 			ya.notify({
-				title = "Filee Error",
-				content = "Could not launch Filee Donut (is Filee installed in " .. app_bin .. "?)",
+				title = "FileFlow Error",
+				content = "Could not launch FileFlow Donut (is FileFlow installed in " .. app_bin .. "?)",
 				level = "error",
 				timeout = 5,
 			})
 			return
 		end
 		ya.notify({
-			title = "Filee",
-			content = ("Opened %d file(s) in Filee Donut"):format(#targets),
+			title = "FileFlow",
+			content = ("Opened %d file(s) in FileFlow Donut"):format(#targets),
 			timeout = 3,
 		})
 		return
@@ -156,7 +156,7 @@ function M:entry()
 
 	local label = (format or preset):upper()
 	ya.notify({
-		title = "Filee",
+		title = "FileFlow",
 		content = ("Converting %d file(s) to %s..."):format(#targets, label),
 		timeout = 3,
 	})
@@ -177,7 +177,7 @@ function M:entry()
 
 	if output and is_successful(output.status) then
 		local msg = ("Converted %d file(s) to %s"):format(#targets, label)
-		notify("Filee", msg, "info")
+		notify("FileFlow", msg, "info")
 	else
 		local err_msg = "Conversion failed"
 		if output and output.stderr and #output.stderr > 0 then
@@ -185,7 +185,7 @@ function M:entry()
 		elseif err then
 			err_msg = tostring(err)
 		end
-		notify("Filee Error", err_msg:sub(1, 120), "error")
+		notify("FileFlow Error", err_msg:sub(1, 120), "error")
 	end
 end
 

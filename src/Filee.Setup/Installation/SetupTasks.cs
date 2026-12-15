@@ -4,7 +4,7 @@
 namespace Filee.Setup.Installation;
 
 /// <summary>What Setup sets up besides copying the files.</summary>
-/// <param name="ContextMenu">"Convert with Filee" in the Explorer menu (a Filee setting, applied by Filee).</param>
+/// <param name="ContextMenu">"Convert with FileFlow" in the Explorer menu (a FileFlow setting, applied by FileFlow).</param>
 /// <param name="ModernMenu">Also at the top of the Windows 11 menu: the sparse package, registered by Setup.</param>
 /// <param name="Startup">Start Filee at sign-in (a Filee setting).</param>
 /// <param name="Cli">The <c>filee</c> command on PATH.</param>

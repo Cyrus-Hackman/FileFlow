@@ -8,7 +8,7 @@
         x:Class="Filee.App.Views.AskDvdWindow"
         x:DataType="vm:AskDvdViewModel"
         Title="{DynamicResource dvd.title}"
-        Icon="avares://Filee/Assets/Icons/filee.ico"
+        Icon="avares://FileFlow/Assets/Icons/filee.ico"
         Width="540" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterScreen">
   <Window.Styles>

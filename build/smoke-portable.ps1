@@ -35,9 +35,9 @@ if (-not (Test-Path -LiteralPath (Join-Path $package 'filee.portable') -PathType
     throw 'Portable archive is missing filee.portable.'
 }
 if ($IsMacOS) {
-    Invoke-Checked 'Extracted app signature' { codesign --verify --deep --strict (Join-Path $package 'Filee.app') }
+    Invoke-Checked 'Extracted app signature' { codesign --verify --deep --strict (Join-Path $package 'FileFlow.app') }
 }
-$bin = if ($IsMacOS) { Join-Path $package 'Filee.app/Contents/MacOS' } else { $package }
+$bin = if ($IsMacOS) { Join-Path $package 'FileFlow.app/Contents/MacOS' } else { $package }
 $cli = Join-Path $bin 'filee-cli'
 
 Invoke-Checked 'CLI start' { & $cli version }
@@ -58,7 +58,7 @@ function Convert-Smoke([string]$source, [string]$target) {
 }
 
 $inputFile = Join-Path $smoke 'sample.txt'
-'Filee 한글 conversion smoke test' | Set-Content -LiteralPath $inputFile -Encoding utf8NoBOM
+'FileFlow 한글 conversion smoke test' | Set-Content -LiteralPath $inputFile -Encoding utf8NoBOM
 $hwpx = Convert-Smoke $inputFile 'hwpx'
 # HWPX -> HWP and HWP -> PDF are rhwp's routes: they run the bundled rhwp from the package.
 $hwp = Convert-Smoke $hwpx 'hwp'
@@ -73,14 +73,14 @@ if ($IsLinux) {
     Invoke-Checked 'Load libuiohook-xrecord.so' {
         python3 -c 'import ctypes, sys; ctypes.CDLL(sys.argv[1]); print("Loaded " + sys.argv[1])' $backend
     }
-    # Unhwp: from its package on x64, Filee's own build on ARM64 (build/build-native.py, -UnhwpOverride).
+    # Unhwp: from its package on x64, FileFlow's own build on ARM64 (build/build-native.py, -UnhwpOverride).
     Invoke-Checked 'Load libunhwp.so' {
         python3 -c 'import ctypes, sys; f = ctypes.CDLL(sys.argv[1]).unhwp_version; f.restype = ctypes.c_char_p; print("Loaded " + sys.argv[1] + ", unhwp " + f().decode())' (Join-Path $bin 'libunhwp.so')
     }
 }
 
 if ($env:GITHUB_ENV) {
-    "FILEE_SMOKE_APP=$(Join-Path $bin 'Filee')" >> $env:GITHUB_ENV
+    "FILEE_SMOKE_APP=$(Join-Path $bin 'FileFlow')" >> $env:GITHUB_ENV
     "FILEE_SMOKE_PACKAGE=$package" >> $env:GITHUB_ENV
 }
 Write-Host "Package checks passed: $package"

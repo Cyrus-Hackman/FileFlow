@@ -234,7 +234,7 @@ public sealed partial class GeneralPageViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _log.LogWarning(ex, "Could not read whether the system starts Filee at sign-in");
+            _log.LogWarning(ex, "Could not read whether the system starts FileFlow at sign-in");
             return;
         }
         if (actual is not { } value || StartWithSystem != shown || !integration.AdoptSystemStart(_store.Settings, value))

@@ -13,7 +13,7 @@ public static class SetupNames
     public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{" + AppGuid + "}_is1";
 
     /// <summary>Filee 1.1 and earlier: Velopack installed it per user and registered it here (HKCU).</summary>
-    public const string VelopackUninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Filee";
+    public const string VelopackUninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\FileFlow";
 
     public const string MachineEnvironmentKey = @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
     public const string UserEnvironmentKey = "Environment";
@@ -21,9 +21,9 @@ public static class SetupNames
     /// <summary>Filee's startup entry is the value <see cref="AppName"/> here (HKCU; WindowsPlatformServices writes it).</summary>
     public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-    public const string AppName = "Filee";
-    public const string Publisher = "Filee contributors";
-    public const string AppExe = "Filee.exe";
+    public const string AppName = "FileFlow";
+    public const string Publisher = "FileFlow contributors";
+    public const string AppExe = "FileFlow.exe";
 
     /// <summary>The uninstaller next to Filee.exe (UpdateService.IsInstalled looks for it).</summary>
     public const string UninstallerExe = "uninstall.exe";
@@ -38,12 +38,12 @@ public static class SetupNames
     public static readonly IReadOnlyList<string> InnoUninstallerFiles = ["unins000.exe", "unins000.dat", "unins000.msg"];
 
     /// <summary>Start menu and desktop shortcut name.</summary>
-    public const string ShortcutName = "Filee.lnk";
+    public const string ShortcutName = "FileFlow.lnk";
 
     /// <summary>Registry values Setup adds to the uninstall key (Inno Setup kept the same in "Inno Setup: …").</summary>
-    public const string TasksValue = "Filee Setup: Tasks";
-    public const string LanguageValue = "Filee Setup: Language";
-    public const string ScopeValue = "Filee Setup: Scope";
+    public const string TasksValue = "FileFlow Setup: Tasks";
+    public const string LanguageValue = "FileFlow Setup: Language";
+    public const string ScopeValue = "FileFlow Setup: Scope";
     public const string InnoTasksValue = "Inno Setup: Selected Tasks";
     public const string InnoAppPathValue = "Inno Setup: App Path";
     public const string InnoVersionValue = "Inno Setup: Setup Version";

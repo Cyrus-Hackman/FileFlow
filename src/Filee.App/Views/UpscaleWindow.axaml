@@ -6,7 +6,7 @@
         x:Class="Filee.App.Views.UpscaleWindow"
         x:DataType="vm:UpscaleViewModel"
         Title="{DynamicResource preset.upscale}"
-        Icon="avares://Filee/Assets/Icons/filee.ico"
+        Icon="avares://FileFlow/Assets/Icons/filee.ico"
         Width="540" SizeToContent="Height" MinWidth="460" CanResize="False"
         WindowStartupLocation="CenterScreen">
   <Window.Resources>

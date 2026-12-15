@@ -4,7 +4,7 @@
         x:Class="Filee.App.Views.AskIsoLabelWindow"
         x:DataType="vm:AskIsoLabelViewModel"
         Title="{DynamicResource presets.iso_label}"
-        Icon="avares://Filee/Assets/Icons/filee.ico"
+        Icon="avares://FileFlow/Assets/Icons/filee.ico"
         Width="540" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterScreen">
   <DockPanel>
     <Border DockPanel.Dock="Bottom" Padding="20,12" BorderThickness="0,1,0,0"

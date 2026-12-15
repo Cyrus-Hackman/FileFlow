@@ -1,6 +1,6 @@
-# Filee Yazi Plugin
+# FileFlow Yazi Plugin
 
-Yazi plugin to convert selected or hovered files with [Filee](https://github.com/KnifeLemon/Filee), or open them directly in the interactive Filee Donut UI.
+Yazi plugin to convert selected or hovered files with [FileFlow](https://github.com/KnifeLemon/FileFlow), or open them directly in the interactive FileFlow Donut UI.
 
 ## Features
 
@@ -10,8 +10,8 @@ Yazi plugin to convert selected or hovered files with [Filee](https://github.com
   - **Documents**: PDF, OCR to Markdown (`.md`), OCR to Text (`.txt`)
   - **Media**: MP3 (extract audio), MP4 (video compression)
   - **Archives**: ZIP, Extract
-  - **Custom Format**: Prompt for any custom extension or preset supported by Filee
-  - **GUI**: Open directly in the Filee Donut
+  - **Custom Format**: Prompt for any custom extension or preset supported by FileFlow
+  - **GUI**: Open directly in the FileFlow Donut
 - Non-blocking asynchronous conversion.
 - Terminal notifications via Yazi's `ya.notify` and desktop notifications via `notify-send`.
 
@@ -30,7 +30,7 @@ Yazi plugin to convert selected or hovered files with [Filee](https://github.com
    [[mgr.prepend_keymap]]
    on   = [ "c", "f" ]
    run  = "plugin filee"
-   desc = "Convert with Filee"
+   desc = "Convert with FileFlow"
    ```
 
 ## Requirements

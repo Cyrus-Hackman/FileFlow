@@ -34,11 +34,11 @@ internal static class PortableUpdateHelper
             return 1;
         }
 
-        var targetExe = Path.Combine(targetDir, "Filee.exe");
+        var targetExe = Path.Combine(targetDir, "FileFlow.exe");
         var portableMarker = Path.Combine(targetDir, "filee.portable");
         if (!File.Exists(targetExe) || !File.Exists(portableMarker))
         {
-            AppendLog(logFile, $"Update aborted: target directory '{targetDir}' is missing Filee.exe or filee.portable");
+            AppendLog(logFile, $"Update aborted: target directory '{targetDir}' is missing FileFlow.exe or filee.portable");
             return 1;
         }
 
@@ -51,7 +51,7 @@ internal static class PortableUpdateHelper
 
         if (UpdateService.IsProcessAlive(targetPid))
         {
-            AppendLog(logFile, $"Update aborted: Filee (PID {targetPid}) did not exit within timeout");
+            AppendLog(logFile, $"Update aborted: FileFlow (PID {targetPid}) did not exit within timeout");
             return 1;
         }
 

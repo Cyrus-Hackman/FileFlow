@@ -1,8 +1,8 @@
 {
     "KPlugin": {
         "Id": "filee-donut",
-        "Name": "Filee donut at the cursor",
-        "Description": "Moves Filee's donut window to the cursor, which Wayland apps cannot do themselves.",
+        "Name": "FileFlow donut at the cursor",
+        "Description": "Moves FileFlow's donut window to the cursor, which Wayland apps cannot do themselves.",
         "License": "MIT",
         "Version": "1.2"
     },

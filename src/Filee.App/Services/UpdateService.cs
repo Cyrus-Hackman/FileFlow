@@ -90,7 +90,7 @@ public sealed partial class UpdateService : ObservableObject
         // the small files (SHA256SUMS and its signature, a few hundred bytes). Waiting longer for those doesn't help: one
         // that hasn't come in 20 s is stuck, and the mirror is tried instead (FetchAsync).
         _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
-        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Filee", CurrentVersion));
+        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("FileFlow", CurrentVersion));
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
     }
 
@@ -147,10 +147,10 @@ public sealed partial class UpdateService : ObservableObject
 
     internal static bool IsLinuxInstalled(string baseDirectory)
     {
-        var marker = Path.Combine(baseDirectory, ".filee-package");
+        var marker = Path.Combine(baseDirectory, ".fileflow-package");
         try
         {
-            return File.Exists(marker) && File.ReadAllText(marker).Trim() == "com.filee.app";
+            return File.Exists(marker) && File.ReadAllText(marker).Trim() == "com.fileflow.app";
         }
         catch (Exception)
         {
@@ -168,8 +168,8 @@ public sealed partial class UpdateService : ObservableObject
 
         var bundle = normalizedBase[..^contentsDirectory.Length];
         var home = (homeDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)).Replace('\\', '/').TrimEnd('/');
-        return bundle.Equals("/Applications/Filee.app", StringComparison.Ordinal)
-               || bundle.Equals(home + "/Applications/Filee.app", StringComparison.Ordinal);
+        return bundle.Equals("/Applications/FileFlow.app", StringComparison.Ordinal)
+               || bundle.Equals(home + "/Applications/FileFlow.app", StringComparison.Ordinal);
     }
 
     /// <summary>Returns the RID for the current Linux process architecture ("linux-x64" or "linux-arm64").</summary>
@@ -515,7 +515,7 @@ public sealed partial class UpdateService : ObservableObject
                 {
                     Directory.CreateDirectory(stagingDir);
                     payloadDir = ExtractZipArchive(archive, stagingDir);
-                    var newFileeExe = Path.Combine(payloadDir, "Filee.exe");
+                    var newFileeExe = Path.Combine(payloadDir, "FileFlow.exe");
                     if (ExpectedPublisher is not null)
                     {
                         await Task.Run(() => CheckPublisher(newFileeExe));
@@ -530,7 +530,7 @@ public sealed partial class UpdateService : ObservableObject
                 }
 
                 var targetInstallDir = WindowsInstallDirectoryOverride ?? AppContext.BaseDirectory;
-                var stagingExe = Path.Combine(payloadDir, "Filee.exe");
+                var stagingExe = Path.Combine(payloadDir, "FileFlow.exe");
                 var currentPid = Environment.ProcessId;
                 var logDir = Path.Combine(UserDataStore.DefaultDirectory, "logs");
                 Directory.CreateDirectory(logDir);
@@ -568,7 +568,7 @@ public sealed partial class UpdateService : ObservableObject
                 return;
             }
 
-            var folder = Path.Combine(Path.GetTempPath(), "Filee-update");
+            var folder = Path.Combine(Path.GetTempPath(), "FileFlow-update");
             string installer;
             try
             {
@@ -651,8 +651,8 @@ public sealed partial class UpdateService : ObservableObject
             var targetInstallDir = isLinux
                 ? LinuxInstallDirectoryOverride ?? GetLinuxInstallDirectory()
                 : MacInstallDirectoryOverride ?? GetMacInstallDirectory();
-            var newExe = isLinux ? Path.Combine(targetInstallDir, "Filee")
-                : Path.Combine(targetInstallDir, "Contents", "MacOS", "Filee");
+            var newExe = isLinux ? Path.Combine(targetInstallDir, "FileFlow")
+                : Path.Combine(targetInstallDir, "Contents", "MacOS", "FileFlow");
             var currentPid = Environment.ProcessId;
             var logDir = Path.Combine(UserDataStore.DefaultDirectory, "logs");
             Directory.CreateDirectory(logDir);
@@ -670,7 +670,7 @@ public sealed partial class UpdateService : ObservableObject
                 startInfo.ArgumentList.Add("-c");
                 startInfo.ArgumentList.Add(
                     "for _ in $(seq 1 600); do if ! kill -0 \"$1\" 2>/dev/null; then break; fi; sleep 0.1; done; " +
-                    "if kill -0 \"$1\" 2>/dev/null; then echo \"Update aborted: Filee (PID $1) did not exit within timeout\" >> \"$5\"; rm -rf \"$6\" 2>/dev/null; exit 1; fi; " +
+                    "if kill -0 \"$1\" 2>/dev/null; then echo \"Update aborted: FileFlow (PID $1) did not exit within timeout\" >> \"$5\"; rm -rf \"$6\" 2>/dev/null; exit 1; fi; " +
                     (isLinux ? "\"$2\" --upgrade" : "\"$2\" --upgrade \"$3\"") + " >> \"$5\" 2>&1; " +
                     "status=$?; " +
                     "rm -rf \"$6\" 2>/dev/null; " +
@@ -679,7 +679,7 @@ public sealed partial class UpdateService : ObservableObject
                     "else " +
                     "echo \"Update failed with status $status\" >> \"$5\"; " +
                     "echo \"$5\" > \"$7.tmp\" 2>/dev/null && mv -f \"$7.tmp\" \"$7\" 2>/dev/null || true; " +
-                    "if [ -x \"$4\" ]; then exec \"$4\" --background; else echo \"Cannot restart Filee: '$4' is not executable after rollback\" >> \"$5\"; exit $status; fi; " +
+                    "if [ -x \"$4\" ]; then exec \"$4\" --background; else echo \"Cannot restart FileFlow: '$4' is not executable after rollback\" >> \"$5\"; exit $status; fi; " +
                     "fi"
                 );
                 startInfo.ArgumentList.Add("_");
@@ -777,15 +777,15 @@ public sealed partial class UpdateService : ObservableObject
             throw new UpdateVerificationException($"The release has no {name}");
         }
         if (!UpdateSignature.Verify(sums, Encoding.ASCII.GetString(signature), publicKey))
-            throw new UpdateVerificationException($"{name} is not a valid signature of {checksums.Name} by Filee's update key");
+            throw new UpdateVerificationException($"{name} is not a valid signature of {checksums.Name} by FileFlow's update key");
         var version = VersionInName().Match(installer.Name);
         if (!version.Success || !IsNewer(version.Groups[1].Value, CurrentVersion))
             throw new UpdateVerificationException($"{installer.Name} is not a newer version than {CurrentVersion}");
-        _log.LogInformation("{Name} is signed with Filee's update key", checksums.Name);
+        _log.LogInformation("{Name} is signed with FileFlow's update key", checksums.Name);
     }
 
     /// <summary>"Filee-2.4.0-win-Setup.exe" → 2.4.0.</summary>
-    [GeneratedRegex(@"^Filee-(\d+\.\d+\.\d+)-")]
+    [GeneratedRegex(@"^FileFlow-(\d+\.\d+\.\d+)-")]
     private static partial Regex VersionInName();
 
     /// <summary>
@@ -812,7 +812,7 @@ public sealed partial class UpdateService : ObservableObject
         }
         else
         {
-            _log.LogInformation("This copy of Filee is not signed: the installer is checked by its SHA-256 only");
+            _log.LogInformation("This copy of FileFlow is not signed: the installer is checked by its SHA-256 only");
             return;
         }
         var signer = SignerOf(installer, true);
@@ -1108,7 +1108,7 @@ public sealed partial class UpdateService : ObservableObject
     /// Returns the path to the extracted payload folder containing <c>install.sh</c>.
     /// </summary>
     internal static string ExtractLinuxArchive(string archivePath, string destinationDirectory) =>
-        ExtractUnixArchive(archivePath, destinationDirectory, "Filee", "filee-cli");
+        ExtractUnixArchive(archivePath, destinationDirectory, "FileFlow", "filee-cli");
 
     /// <summary>
     /// Extracts a macOS release archive with the system tar extractor. The managed reader cannot parse the pax headers
@@ -1141,10 +1141,10 @@ public sealed partial class UpdateService : ObservableObject
             throw new InvalidDataException($"macOS archive extraction failed: {error.Trim()}");
 
         ValidateMacArchiveTree(destinationDirectory);
-        var payloadDir = ValidateExtractedUnixPayload(destinationDirectory, Path.Combine("Filee.app", "Contents", "MacOS", "Filee"), null);
-        var bundleId = ReadBundleIdentifier(Path.Combine(payloadDir, "Filee.app", "Contents", "Info.plist"));
-        if (bundleId != "com.filee.app")
-            throw new InvalidDataException("Archive Filee.app does not have the com.filee.app bundle identifier.");
+        var payloadDir = ValidateExtractedUnixPayload(destinationDirectory, Path.Combine("FileFlow.app", "Contents", "MacOS", "FileFlow"), null);
+        var bundleId = ReadBundleIdentifier(Path.Combine(payloadDir, "FileFlow.app", "Contents", "Info.plist"));
+        if (bundleId != "com.fileflow.app")
+            throw new InvalidDataException("Archive FileFlow.app does not have the com.fileflow.app bundle identifier.");
         return payloadDir;
     }
 
@@ -1367,7 +1367,7 @@ public sealed partial class UpdateService : ObservableObject
             }
             else
             {
-                throw new InvalidDataException("Archive does not contain a single valid Filee payload with install.sh");
+                throw new InvalidDataException("Archive does not contain a single valid FileFlow payload with install.sh");
             }
         }
 
@@ -1375,7 +1375,7 @@ public sealed partial class UpdateService : ObservableObject
         var fileeExe = Path.Combine(payloadDir, executablePath);
         if (!File.Exists(installSh) || !File.Exists(fileeExe))
         {
-            throw new InvalidDataException("Archive is missing install.sh or Filee executable in the payload directory.");
+            throw new InvalidDataException("Archive is missing install.sh or FileFlow executable in the payload directory.");
         }
 
         if (!OperatingSystem.IsWindows())
@@ -1459,14 +1459,14 @@ public sealed partial class UpdateService : ObservableObject
 
         var rootTrimmed = Path.TrimEndingDirectorySeparator(fullDestRoot);
         string payloadDir;
-        if (File.Exists(Path.Combine(rootTrimmed, "Filee.exe")))
+        if (File.Exists(Path.Combine(rootTrimmed, "FileFlow.exe")))
         {
             payloadDir = rootTrimmed;
         }
         else
         {
             var candidates = Directory.GetDirectories(rootTrimmed)
-                .Where(d => File.Exists(Path.Combine(d, "Filee.exe")))
+                .Where(d => File.Exists(Path.Combine(d, "FileFlow.exe")))
                 .ToList();
             if (candidates.Count == 1)
             {
@@ -1474,7 +1474,7 @@ public sealed partial class UpdateService : ObservableObject
             }
             else
             {
-                throw new InvalidDataException("Archive does not contain a single valid Filee payload with Filee.exe.");
+                throw new InvalidDataException("Archive does not contain a single valid FileFlow payload with FileFlow.exe.");
             }
         }
 
@@ -1827,7 +1827,7 @@ public sealed partial class UpdateService : ObservableObject
     internal static string GetMacInstallDirectory()
     {
         if (!IsMacInstalled(AppContext.BaseDirectory))
-            throw new InvalidOperationException("Filee is not installed in a supported macOS Applications folder.");
+            throw new InvalidOperationException("FileFlow is not installed in a supported macOS Applications folder.");
         return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", ".."));
     }
 

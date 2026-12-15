@@ -5,7 +5,7 @@
         x:Class="Filee.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="FileFlow"
-        Icon="avares://Filee/Assets/Icons/filee.ico"
+        Icon="avares://FileFlow/Assets/Icons/filee.ico"
         Width="1160" Height="790" MinWidth="840" MinHeight="580"
         WindowStartupLocation="CenterScreen">
   <Window.Styles>

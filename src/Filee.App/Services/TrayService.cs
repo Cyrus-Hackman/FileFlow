@@ -104,8 +104,8 @@ public sealed class TrayService(UserDataStore store, ILocalizer loc, IPlatformSe
             return;
         _templateIcon = template;
         using var stream = AssetLoader.Open(new Uri(template
-            ? "avares://Filee/Assets/Icons/filee-menubar.png"
-            : "avares://Filee/Assets/Icons/filee.ico"));
+            ? "avares://FileFlow/Assets/Icons/filee-menubar.png"
+            : "avares://FileFlow/Assets/Icons/filee.ico"));
         // Icon first: Avalonia marks the image already in the menu bar as a template, not the next one.
         _tray.Icon = new WindowIcon(stream);
         MacOSProperties.SetIsTemplateIcon(_tray, template);

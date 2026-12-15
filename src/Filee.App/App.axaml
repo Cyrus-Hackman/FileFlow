@@ -13,8 +13,8 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="avares://Filee/Styles/Icons.axaml" />
-        <ResourceInclude Source="avares://Filee/Styles/Brands.axaml" />
+        <ResourceInclude Source="avares://FileFlow/Styles/Icons.axaml" />
+        <ResourceInclude Source="avares://FileFlow/Styles/Brands.axaml" />
       </ResourceDictionary.MergedDictionaries>
       <!-- The Theme page's colour picker shows only the spectrum: no empty tab strip above it. Set here because its
            flyout looks resources up outside the page. -->
@@ -71,8 +71,8 @@
       <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}" />
       <Setter Property="BorderThickness" Value="1.5" />
     </Style>
-    <StyleInclude Source="avares://Filee/Styles/Soft.axaml" />
-    <StyleInclude Source="avares://Filee/Styles/Controls.axaml" />
-    <StyleInclude Source="avares://Filee/Styles/TagEditor.axaml" />
+    <StyleInclude Source="avares://FileFlow/Styles/Soft.axaml" />
+    <StyleInclude Source="avares://FileFlow/Styles/Controls.axaml" />
+    <StyleInclude Source="avares://FileFlow/Styles/TagEditor.axaml" />
   </Application.Styles>
 </Application>

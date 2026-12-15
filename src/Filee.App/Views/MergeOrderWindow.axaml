@@ -8,7 +8,7 @@
         x:Class="Filee.App.Views.MergeOrderWindow"
         x:DataType="vm:MergeOrderViewModel"
         Title="{DynamicResource merge.order_title}"
-        Icon="avares://Filee/Assets/Icons/filee.ico"
+        Icon="avares://FileFlow/Assets/Icons/filee.ico"
         Width="560" Height="530" MinWidth="440" MinHeight="500"
         WindowStartupLocation="CenterScreen">
   <!-- The keys of the list are handled in the code-behind: the arrows and Delete while the list has the focus, Alt+Up / Alt+Down

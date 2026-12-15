@@ -123,8 +123,8 @@ public sealed class WindowService(ILocalizer loc, IServiceProvider services, Mem
         }
         catch (Exception ex)
         {
-            services.GetService<ILogger<WindowService>>()?.LogError(ex, "Could not start Filee Connect session");
-            await MessageAsync(null, loc["connect.no_network_message"] ?? "Could not start Filee Connect. Please ensure this device is connected to a local Wi-Fi or Ethernet network.");
+            services.GetService<ILogger<WindowService>>()?.LogError(ex, "Could not start FileFlow Connect session");
+            await MessageAsync(null, loc["connect.no_network_message"] ?? "Could not start FileFlow Connect. Please ensure this device is connected to a local Wi-Fi or Ethernet network.");
         }
         finally
         {
@@ -432,7 +432,7 @@ public sealed class WindowService(ILocalizer loc, IServiceProvider services, Mem
             ShowActivated = !OperatingSystem.IsMacOS(),
             WindowDecorations = WindowDecorations.None,
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            Title = "Filee",
+            Title = "FileFlow",
         };
         var platform = services.GetRequiredService<Filee.Core.Platform.IPlatformServices>();
         // Move to active Space before Show() so collection behavior is set before Avalonia maps the NSWindow onto WindowServer (#596).

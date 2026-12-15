@@ -156,7 +156,7 @@ public sealed class FileeConnectService : IAsyncDisposable
             await _server.StartAsync(ConfigureRoutes);
 
             _isRunning = true;
-            _log.LogInformation("FileeConnect session started at {Url}", _mobileUrl);
+            _log.LogInformation("FileFlow Connect session started at {Url}", _mobileUrl);
         }
         finally
         {

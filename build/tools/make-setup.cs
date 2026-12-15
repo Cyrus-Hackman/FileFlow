@@ -1,4 +1,4 @@
-// Makes Filee-<version>-win-Setup.exe: appends the published app (an LZMA payload with a SHA-256 manifest, see
+// Makes FileFlow-<version>-win-Setup.exe: appends the published app (an LZMA payload with a SHA-256 manifest, see
 // src/Filee.Setup/Payload/SetupPayload.cs) to the published Setup program. The engines Setup offers on a fresh install
 // come from EngineDownloads (engines.json), so Setup offers exactly what Settings → Engines offers.
 // Run by build/build-installer.ps1:
@@ -26,9 +26,9 @@ if (positional.Length != 4 || runtime is not ("win-x64" or "win-arm64"))
     return 2;
 }
 var (program, app, version, output) = (positional[0], positional[1], positional[2], positional[3]);
-if (!File.Exists(Path.Combine(app, "Filee.exe")))
+if (!File.Exists(Path.Combine(app, "FileFlow.exe")))
 {
-    Console.Error.WriteLine($"Filee.exe is missing in {app}");
+    Console.Error.WriteLine($"FileFlow.exe is missing in {app}");
     return 1;
 }
 

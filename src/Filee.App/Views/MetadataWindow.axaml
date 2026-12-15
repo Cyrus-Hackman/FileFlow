@@ -9,7 +9,7 @@
         x:Class="Filee.App.Views.MetadataWindow"
         x:DataType="vm:MetadataViewModel"
         Title="{DynamicResource preset.metadata}"
-        Icon="avares://Filee/Assets/Icons/filee.ico"
+        Icon="avares://FileFlow/Assets/Icons/filee.ico"
         Width="760" Height="820" MinWidth="520" MinHeight="420"
         WindowStartupLocation="CenterScreen">
   <Window.Resources>

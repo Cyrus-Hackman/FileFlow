@@ -85,7 +85,7 @@ internal static class AnnotationFonts
         var faces = new List<SKTypeface>();
         try
         {
-            foreach (var uri in AssetLoader.GetAssets(new Uri("avares://Filee/Assets/Fonts"), null))
+            foreach (var uri in AssetLoader.GetAssets(new Uri("avares://FileFlow/Assets/Fonts"), null))
             {
                 if (!uri.AbsolutePath.Contains(weight, StringComparison.Ordinal))
                     continue;

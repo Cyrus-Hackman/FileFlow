@@ -20,9 +20,9 @@ for name in os.listdir(source):
 PY
 }
 
-# Filee Linux standalone installer.
+# FileFlow Linux standalone installer.
 # Supports first-time installation and in-place upgrade (--upgrade).
-# Preserves downloaded conversion engines (~/.local/share/Filee/engines) and user settings (~/.config/Filee).
+# Preserves downloaded conversion engines (~/.local/share/FileFlow/engines) and user settings (~/.config/FileFlow).
 
 upgrade=0
 
@@ -45,11 +45,11 @@ done
 
 source_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
 data_dir=${XDG_DATA_HOME:-"$HOME/.local/share"}
-# A relative XDG_DATA_HOME is invalid (XDG spec); Filee ignores it too (#2125).
+# A relative XDG_DATA_HOME is invalid (XDG spec); FileFlow ignores it too (#2125).
 case $data_dir in /*) ;; *) data_dir="$HOME/.local/share" ;; esac
 install_dir="$data_dir/filee/application"
 bin_dir="$HOME/.local/bin"
-desktop_file="$data_dir/applications/com.filee.app.desktop"
+desktop_file="$data_dir/applications/com.fileflow.app.desktop"
 gnome_extension_id="filee-donut@filee.sh"
 gnome_extension_dir="$data_dir/gnome-shell/extensions/$gnome_extension_id"
 is_gnome=false
@@ -57,11 +57,11 @@ if printf '%s' "${XDG_CURRENT_DESKTOP:-}" | tr ':' '\n' | grep -qi '^GNOME$'; th
     is_gnome=true
 fi
 
-# The GNOME Shell extension folder is ours when it is a real folder whose .filee-package marker says com.filee.app.
+# The GNOME Shell extension folder is ours when it is a real folder whose .fileflow-package marker says com.fileflow.app.
 gnome_extension_is_ours() {
     [ -d "$gnome_extension_dir" ] && [ ! -L "$gnome_extension_dir" ] \
-        && [ -f "$gnome_extension_dir/.filee-package" ] && [ ! -L "$gnome_extension_dir/.filee-package" ] \
-        && [ "$(tr -d '\r\n' < "$gnome_extension_dir/.filee-package" 2>/dev/null || true)" = 'com.filee.app' ]
+        && [ -f "$gnome_extension_dir/.fileflow-package" ] && [ ! -L "$gnome_extension_dir/.fileflow-package" ] \
+        && [ "$(tr -d '\r\n' < "$gnome_extension_dir/.fileflow-package" 2>/dev/null || true)" = 'com.fileflow.app' ]
 }
 
 # Puts the extension bundled with the installed app in place, replacing only a folder that carries our marker. The
@@ -69,7 +69,7 @@ gnome_extension_is_ours() {
 copy_gnome_extension() {
     work=$(mktemp -d "$data_dir/filee/.gnome-extension.XXXXXX") || return 1
     if ! cp -R "$install_dir/gnome/$gnome_extension_id" "$work/new" \
-        || ! printf '%s\n' 'com.filee.app' > "$work/new/.filee-package" \
+        || ! printf '%s\n' 'com.fileflow.app' > "$work/new/.fileflow-package" \
         || ! mkdir -p "$(dirname -- "$gnome_extension_dir")"; then
         rm -rf "$work"
         return 1
@@ -117,13 +117,13 @@ PY
 
 # Validate required tools and incoming payload files before doing anything.
 command -v python3 >/dev/null 2>&1 || {
-    printf '%s\n' "Python 3 is required to install Filee." >&2
+    printf '%s\n' "Python 3 is required to install FileFlow." >&2
     exit 1
 }
 
 
-if [ ! -f "$source_dir/Filee" ] || [ ! -x "$source_dir/Filee" ]; then
-    printf '%s\n' "Payload validation failed: $source_dir/Filee is missing or not executable." >&2
+if [ ! -f "$source_dir/FileFlow" ] || [ ! -x "$source_dir/FileFlow" ]; then
+    printf '%s\n' "Payload validation failed: $source_dir/FileFlow is missing or not executable." >&2
     exit 1
 fi
 
@@ -135,7 +135,7 @@ fi
 # A first install on GNOME replaces an extension folder only when it carries our marker.
 if [ "$upgrade" -eq 0 ] && [ "$is_gnome" = true ] && [ -d "$source_dir/gnome/$gnome_extension_id" ] \
     && { [ -e "$gnome_extension_dir" ] || [ -L "$gnome_extension_dir" ]; } && ! gnome_extension_is_ours; then
-    printf '%s\n' "A GNOME extension that Filee didn't install exists at $gnome_extension_dir. Remove or rename it before installing Filee."
+    printf '%s\n' "A GNOME extension that FileFlow didn't install exists at $gnome_extension_dir. Remove or rename it before installing FileFlow."
     exit 1
 fi
 
@@ -146,11 +146,11 @@ if [ "$upgrade" -eq 0 ]; then
         exit 1
     fi
     if [ -e "$bin_dir/filee" ] || [ -L "$bin_dir/filee" ]; then
-        printf '%s\n' "$bin_dir/filee already exists. Remove or rename it before installing Filee."
+        printf '%s\n' "$bin_dir/filee already exists. Remove or rename it before installing FileFlow."
         exit 1
     fi
     if [ -e "$desktop_file" ] || [ -L "$desktop_file" ]; then
-        printf '%s\n' "$desktop_file already exists. Remove or rename it before installing Filee."
+        printf '%s\n' "$desktop_file already exists. Remove or rename it before installing FileFlow."
         exit 1
     fi
 
@@ -158,7 +158,7 @@ if [ "$upgrade" -eq 0 ]; then
     copy_application "$install_dir"
     # The archive is portable; an installed copy uses the ordinary user profile.
     rm -f "$install_dir/filee.portable"
-    printf '%s\n' 'com.filee.app' > "$install_dir/.filee-package"
+    printf '%s\n' 'com.fileflow.app' > "$install_dir/.fileflow-package"
     rm -f "$install_dir/.filee-upgrade-token"
     ln -s "$install_dir/filee-cli" "$bin_dir/filee"
 else
@@ -168,22 +168,22 @@ else
         exit 1
     fi
 
-    marker_file="$install_dir/.filee-package"
+    marker_file="$install_dir/.fileflow-package"
     if [ ! -f "$marker_file" ]; then
-        printf '%s\n' "Cannot upgrade: $install_dir is missing the .filee-package marker." >&2
+        printf '%s\n' "Cannot upgrade: $install_dir is missing the .fileflow-package marker." >&2
         exit 1
     fi
 
     marker=$(tr -d '\r\n' < "$marker_file" 2>/dev/null || true)
-    if [ "$marker" != "com.filee.app" ]; then
-        printf '%s\n' "Cannot upgrade: $install_dir was not installed by Filee." >&2
+    if [ "$marker" != "com.fileflow.app" ]; then
+        printf '%s\n' "Cannot upgrade: $install_dir was not installed by FileFlow." >&2
         exit 1
     fi
 
     # Tell running instance to save and exit cleanly before touching files.
-    if [ -x "$install_dir/Filee" ]; then
-        if ! "$install_dir/Filee" --quit; then
-            printf '%s\n' "Could not gracefully shut down the running Filee instance. Please exit Filee and try again." >&2
+    if [ -x "$install_dir/FileFlow" ]; then
+        if ! "$install_dir/FileFlow" --quit; then
+            printf '%s\n' "Could not gracefully shut down the running FileFlow instance. Please exit FileFlow and try again." >&2
             exit 1
         fi
     fi
@@ -210,12 +210,12 @@ else
     # Copy incoming payload into staging (preserves source_dir without moving/deleting it).
     copy_application "$staging_dir"
     rm -f "$staging_dir/filee.portable"
-    printf '%s\n' 'com.filee.app' > "$staging_dir/.filee-package"
+    printf '%s\n' 'com.fileflow.app' > "$staging_dir/.fileflow-package"
     printf '%s\n' "$upgrade_token" > "$staging_dir/.filee-upgrade-token"
-    chmod +x "$staging_dir/Filee" "$staging_dir/filee-cli"
+    chmod +x "$staging_dir/FileFlow" "$staging_dir/filee-cli"
 
     # Validate the staged files before moving the existing installation aside.
-    if [ ! -x "$staging_dir/Filee" ] || [ ! -x "$staging_dir/filee-cli" ]; then
+    if [ ! -x "$staging_dir/FileFlow" ] || [ ! -x "$staging_dir/filee-cli" ]; then
         rm -rf "$staging_dir"
         printf '%s\n' "Staged payload validation failed." >&2
         exit 1
@@ -254,7 +254,7 @@ else
             fi
 
             if [ ! -d "$install_dir" ] && mv "$backup_dir" "$install_dir" 2>/dev/null; then
-                printf '%s\n' "Update failed. Restored the previous Filee installation." >&2
+                printf '%s\n' "Update failed. Restored the previous FileFlow installation." >&2
                 if [ -d "$failed_dir" ]; then
                     printf '%s\n' "Quarantined failed update files preserved at: $failed_dir" >&2
                 fi
@@ -301,7 +301,7 @@ else
     activated=1
 
     # Post-swap validation: ensure new installation is active and healthy.
-    if [ ! -x "$install_dir/Filee" ] || [ ! -x "$install_dir/filee-cli" ] || [ ! -f "$install_dir/.filee-package" ]; then
+    if [ ! -x "$install_dir/FileFlow" ] || [ ! -x "$install_dir/filee-cli" ] || [ ! -f "$install_dir/.fileflow-package" ]; then
         printf '%s\n' "Activated installation failed post-swap validation. Rolling back..." >&2
         exit 1
     fi
@@ -316,7 +316,7 @@ else
 fi
 
 # GNOME Shell extension. A first install puts it in place on GNOME and asks GNOME to enable it. An upgrade refreshes
-# a copy that Filee installed, and on GNOME adds a missing one without enabling it (the Triggers page says how).
+# a copy that FileFlow installed, and on GNOME adds a missing one without enabling it (the Triggers page says how).
 gnome_extension_note=''
 if [ -d "$install_dir/gnome/$gnome_extension_id" ]; then
     if gnome_extension_is_ours; then
@@ -324,7 +324,7 @@ if [ -d "$install_dir/gnome/$gnome_extension_id" ]; then
     elif [ "$is_gnome" = true ] && [ ! -e "$gnome_extension_dir" ] && [ ! -L "$gnome_extension_dir" ]; then
         gnome_extension_note=added
     elif [ "$is_gnome" = true ]; then
-        printf '%s\n' "Left $gnome_extension_dir as it is: Filee didn't install it." >&2
+        printf '%s\n' "Left $gnome_extension_dir as it is: FileFlow didn't install it." >&2
     fi
     if [ -n "$gnome_extension_note" ]; then
         if copy_gnome_extension; then
@@ -354,12 +354,12 @@ def desktop_value(value):
     return str(value).replace('\\', '\\\\').replace('\n', '\\n').replace('\r', '\\r')
 
 desktop.write_text(
-    '[Desktop Entry]\nType=Application\nName=Filee\n'
-    'Comment=Convert files with Filee\n'
-    f'Exec={quoted_exec(str(app / "Filee"))} --convert %F\n'
+    '[Desktop Entry]\nType=Application\nName=FileFlow\n'
+    'Comment=Convert files with FileFlow\n'
+    f'Exec={quoted_exec(str(app / "FileFlow"))} --convert %F\n'
     f'Icon={desktop_value(app / "filee.png")}\n'
     # StartupWMClass matches Avalonia's X11 WM_CLASS (the entry assembly name), so the taskbar shows this icon.
-    'Terminal=false\nCategories=Utility;\nStartupWMClass=Filee\nX-Filee-Managed=true\n', encoding='utf-8')
+    'Terminal=false\nCategories=Utility;\nStartupWMClass=FileFlow\nX-FileFlow-Managed=true\n', encoding='utf-8')
 PY
 
 if command -v update-desktop-database >/dev/null 2>&1; then
@@ -367,17 +367,17 @@ if command -v update-desktop-database >/dev/null 2>&1; then
 fi
 
 if [ "$upgrade" -eq 1 ]; then
-    printf '%s\n' "Upgraded Filee at $install_dir."
+    printf '%s\n' "Upgraded FileFlow at $install_dir."
 else
-    printf '%s\n' "Installed Filee at $install_dir" "CLI: $bin_dir/filee (add $bin_dir to PATH if needed)."
+    printf '%s\n' "Installed FileFlow at $install_dir" "CLI: $bin_dir/filee (add $bin_dir to PATH if needed)."
 fi
 
 if [ -n "$gnome_extension_note" ] && [ "$upgrade" -eq 0 ] && [ "$is_gnome" = true ]; then
-    printf '%s\n' 'GNOME Wayland: enable "Filee donut at the cursor" in Extensions.' \
+    printf '%s\n' 'GNOME Wayland: enable "FileFlow donut at the cursor" in Extensions.' \
         'Sign out and sign in if the extension is not listed yet. Then hold Ctrl and drag a file in Files.' \
         'No administrator access or input group is required. See GNOME-WAYLAND.md.'
 elif [ "$gnome_extension_note" = added ]; then
-    printf '%s\n' 'GNOME Wayland: added the "Filee donut at the cursor" extension. Sign out and sign in, then enable it in Extensions.'
+    printf '%s\n' 'GNOME Wayland: added the "FileFlow donut at the cursor" extension. Sign out and sign in, then enable it in Extensions.'
 elif [ "$gnome_extension_note" = updated ]; then
-    printf '%s\n' 'GNOME: updated the "Filee donut at the cursor" extension. Sign out and sign in so GNOME Shell loads it.'
+    printf '%s\n' 'GNOME: updated the "FileFlow donut at the cursor" extension. Sign out and sign in so GNOME Shell loads it.'
 fi
