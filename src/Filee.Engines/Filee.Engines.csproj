@@ -49,7 +49,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Filee" />
+    <InternalsVisibleTo Include="FileFlow" />
     <InternalsVisibleTo Include="Filee.Engines.Tests" />
     <InternalsVisibleTo Include="Filee.App.Tests" />
   </ItemGroup>

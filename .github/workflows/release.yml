@@ -1,10 +1,10 @@
 # Builds the Windows installer and publishes it to GitHub Releases.
 # Trigger: push a tag like v1.0.0  (git tag v1.0.0 && git push origin v1.0.0)
 #
-# Output (build/build-installer.ps1): Filee-<version>-win-Setup.exe (Filee's own installer, src/Filee.Setup),
-# Filee-<version>-win-Portable.zip and Filee-<version>-SHA256SUMS.txt for x64, and for Windows on ARM64 (#236), built
-# and tested on an ARM64 runner, Filee-<version>-win-arm64-Setup.exe and -win-arm64-Portable.zip. Their hashes go into
-# the same Filee-<version>-SHA256SUMS.txt (sign-release.ps1): Filee 2.4.0 and older take the last Windows-looking
+# Output (build/build-installer.ps1): FileFlow-<version>-win-Setup.exe (FileFlow's own installer, src/Filee.Setup),
+# FileFlow-<version>-win-Portable.zip and FileFlow-<version>-SHA256SUMS.txt for x64, and for Windows on ARM64 (#236), built
+# and tested on an ARM64 runner, FileFlow-<version>-win-arm64-Setup.exe and -win-arm64-Portable.zip. Their hashes go into
+# the same FileFlow-<version>-SHA256SUMS.txt (sign-release.ps1): Filee 2.4.0 and older take the last Windows-looking
 # SHA256SUMS file of a release, so a separate ARM64 one would break their updates.
 # The release is a draft with the Linux and macOS packages: the Windows files are signed on a PC signed in to Certum's
 # SimplySign cloud (its key needs a phone token), so this run keeps the tested, unsigned builds as the artifacts
@@ -227,10 +227,10 @@ jobs:
         run: |
           $version = '${{ steps.version.outputs.value }}'
           # Linux and macOS only: build/sign-release.ps1 adds the signed Windows files. The ARM64 build's own sums file
-          # never ships (its hashes go into Filee-<version>-SHA256SUMS.txt).
-          $windows = "Filee-$version-win-Setup.exe", "Filee-$version-win-Portable.zip", "Filee-$version-SHA256SUMS.txt",
-            "Filee-$version-win-arm64-Setup.exe", "Filee-$version-win-arm64-Portable.zip", "Filee-$version-win-arm64-SHA256SUMS.txt"
-          $files = Get-ChildItem Releases -File -Filter "Filee-$version-*" | Where-Object Name -notin $windows | ForEach-Object FullName
+          # never ships (its hashes go into FileFlow-<version>-SHA256SUMS.txt).
+          $windows = "FileFlow-$version-win-Setup.exe", "FileFlow-$version-win-Portable.zip", "FileFlow-$version-SHA256SUMS.txt",
+            "FileFlow-$version-win-arm64-Setup.exe", "FileFlow-$version-win-arm64-Portable.zip", "FileFlow-$version-win-arm64-SHA256SUMS.txt"
+          $files = Get-ChildItem Releases -File -Filter "FileFlow-$version-*" | Where-Object Name -notin $windows | ForEach-Object FullName
           # "## 1.4.0" up to the next "## " heading of CHANGELOG.md, without the heading itself.
           $changes = ''
           $changelog = Get-Content CHANGELOG.md -Raw -Encoding utf8
@@ -259,4 +259,4 @@ jobs:
           # A test version ("3.0.0-beta.1") is drafted as a pre-release: /releases/latest, which Filee's update check
           # reads, never returns one, and the app also refuses suffixed tags (UpdateService.IsPreRelease).
           $preRelease = if (($version -split '\+')[0] -match '-') { @('--prerelease') } else { @() }
-          gh release create '${{ github.ref_name }}' --draft @preRelease --title "Filee $version" --notes-file $notesFile --verify-tag @files
+          gh release create '${{ github.ref_name }}' --draft @preRelease --title "FileFlow $version" --notes-file $notesFile --verify-tag @files
