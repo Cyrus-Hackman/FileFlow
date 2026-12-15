@@ -68,11 +68,13 @@ public class FileFlowCoreTests
         var copy1 = Path.Combine(folderA, "photo_original.bin");
         var copy2 = Path.Combine(folderB, "photo_renamed.bin");
         var sameLenUnique = Path.Combine(folderA, "different_same_size.bin");
-        await File.WriteAllBytesAsync(copy1, payloadA);
-        await File.WriteAllBytesAsync(copy2, payloadA);
-        await File.WriteAllBytesAsync(sameLenUnique, payloadB);
+        await File.WriteAllBytesAsync(copy1, payloadA, TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(copy2, payloadA, TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(sameLenUnique, payloadB, TestContext.Current.CancellationToken);
 
-        var result = await DuplicateFinder.ScanAsync(new DuplicateScanOptions([folderA, folderB, missing]));
+        var result = await DuplicateFinder.ScanAsync(
+            new DuplicateScanOptions([folderA, folderB, missing]),
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Single(result.InaccessiblePaths);
         Assert.Equal(3, result.FilesScanned);
@@ -91,10 +93,10 @@ public class FileFlowCoreTests
         using var dir = new TempDir();
         var smallTxt = Path.Combine(dir.Path, "small.txt");
         var largePng = Path.Combine(dir.Path, "hero.png");
-        await File.WriteAllBytesAsync(smallTxt, new byte[128]);
-        await File.WriteAllBytesAsync(largePng, new byte[4096]);
+        await File.WriteAllBytesAsync(smallTxt, new byte[128], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(largePng, new byte[4096], TestContext.Current.CancellationToken);
 
-        var scan = await FolderAnalyzer.ScanAsync([dir.Path]);
+        var scan = await FolderAnalyzer.ScanAsync([dir.Path], cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(2, scan.Files.Count);
         Assert.Equal(4096 + 128, scan.TotalBytes);
