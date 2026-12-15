@@ -1,4 +1,4 @@
-# Builds the Windows installer and publishes it to GitHub Releases.
+# Builds the Windows installer plus Debian, macOS and portable Linux packages and drafts them on GitHub Releases.
 # Trigger: push a tag like v1.0.0  (git tag v1.0.0 && git push origin v1.0.0)
 #
 # Output (build/build-installer.ps1): FileFlow-<version>-win-Setup.exe (FileFlow's own installer, src/Filee.Setup),
@@ -6,7 +6,7 @@
 # and tested on an ARM64 runner, FileFlow-<version>-win-arm64-Setup.exe and -win-arm64-Portable.zip. Their hashes go into
 # the same FileFlow-<version>-SHA256SUMS.txt (sign-release.ps1): Filee 2.4.0 and older take the last Windows-looking
 # SHA256SUMS file of a release, so a separate ARM64 one would break their updates.
-# The release is a draft with the Linux and macOS packages: the Windows files are signed on a PC signed in to Certum's
+# The release is a draft with the Debian, Linux and macOS packages: the Windows files are signed on a PC signed in to Certum's
 # SimplySign cloud (its key needs a phone token), so this run keeps the tested, unsigned builds as the artifacts
 # windows-unsigned and windows-arm64-unsigned, and build/sign-release.ps1 signs them, packs both Setups again, uploads
 # the Windows files and publishes. The draft waits for both Windows builds, so a release never lacks one of them.
@@ -213,7 +213,7 @@ jobs:
           $version = '${{ github.ref_name }}'.TrimStart('v')
           "value=$version" >> $env:GITHUB_OUTPUT
 
-      - name: Download Linux and macOS packages
+      - name: Download Debian, Linux and macOS packages
         uses: actions/download-artifact@v8
         with:
           pattern: portable-*

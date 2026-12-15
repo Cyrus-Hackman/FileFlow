@@ -225,6 +225,14 @@ jobs:
         shell: bash
         run: python3 build/smoke-launch-app.py
 
+      # Build the installable Debian package only after the portable archive has passed its native smoke checks.
+      # The package deliberately reuses that archive payload rather than publishing a second application copy.
+      - name: Build Debian package
+        if: runner.os == 'Linux'
+        env:
+          PACKAGE_VERSION: ${{ inputs.version }}
+        run: ./build/build-deb.ps1 -Runtime '${{ matrix.rid }}' -Version $env:PACKAGE_VERSION
+
       - name: Collect Filee logs
         if: always()
         shell: bash
@@ -242,6 +250,7 @@ jobs:
             Releases/*-${{ matrix.rid }}.tar.gz
             Releases/*-${{ matrix.rid }}.dmg
             Releases/*-${{ matrix.rid }}-SHA256SUMS.txt
+            Releases/fileflow_*.deb
           if-no-files-found: error
 
       - name: Upload test diagnostics
