@@ -9,8 +9,8 @@ namespace Filee.Platform.Tests;
 public sealed class UnixPortableIntegrationTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("filee-portable-integration-").FullName;
-    private const string Executable = "/opt/Filee's portable % $ copy/Filee";
-    private const string Other = "/opt/Installed Filee/Filee";
+    private const string Executable = "/opt/FileFlow's portable % $ copy/FileFlow";
+    private const string Other = "/opt/Installed FileFlow/FileFlow";
 
     [Theory]
     [InlineData(true, true)]
@@ -81,7 +81,7 @@ public sealed class UnixPortableIntegrationTests : IDisposable
     [InlineData(false, true)]
     public void Mac_cleanup_preserves_entries_for_other_executables(bool ownAgent, bool ownWorkflow)
     {
-        var agent = Write("Library/LaunchAgents/com.filee.app.plist", MacOSIntegrationFiles.LaunchAgent(ownAgent ? Executable : Other));
+        var agent = Write("Library/LaunchAgents/com.fileflow.app.plist", MacOSIntegrationFiles.LaunchAgent(ownAgent ? Executable : Other));
         var workflow = WriteWorkflow(ownWorkflow ? Executable : Other);
         var sharedPreferences = Write("Library/Preferences/pbs.plist", "shared Finder service preferences");
         var cleanup = new MacOSPortableIntegration(Path.Combine(_root, "Library"));
@@ -97,7 +97,7 @@ public sealed class UnixPortableIntegrationTests : IDisposable
     [Fact]
     public void Mac_bundle_workflow_is_matched_using_its_exact_quoted_open_command()
     {
-        const string executable = "/Users/a & b/Portable 'copy'/Filee.app/Contents/MacOS/Filee";
+        const string executable = "/Users/a & b/Portable 'copy'/FileFlow.app/Contents/MacOS/FileFlow";
         var workflow = WriteWorkflow(executable);
         var cleanup = new MacOSPortableIntegration(Path.Combine(_root, "Library"));
         Assert.False(cleanup.HasOwnedEntries(executable + ".old"));
@@ -109,12 +109,12 @@ public sealed class UnixPortableIntegrationTests : IDisposable
     [Fact]
     public void Mac_does_not_match_an_executable_passed_as_an_argument_to_another_program()
     {
-        Write("Library/LaunchAgents/com.filee.app.plist", MacOSIntegrationFiles.LaunchAgent(Other).Replace("--background", Executable));
-        Write("Library/Services/Filee.workflow/Contents/document.wflow", "not a property list");
+        Write("Library/LaunchAgents/com.fileflow.app.plist", MacOSIntegrationFiles.LaunchAgent(Other).Replace("--background", Executable));
+        Write("Library/Services/FileFlow.workflow/Contents/document.wflow", "not a property list");
         var cleanup = new MacOSPortableIntegration(Path.Combine(_root, "Library"));
         Assert.False(cleanup.HasOwnedEntries(Executable));
         cleanup.RemoveOwnedEntries(Executable);
-        Assert.True(File.Exists(Path.Combine(_root, "Library/LaunchAgents/com.filee.app.plist")));
+        Assert.True(File.Exists(Path.Combine(_root, "Library/LaunchAgents/com.fileflow.app.plist")));
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class UnixPortableIntegrationTests : IDisposable
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Unix symbolic links.");
         var original = Write("original.plist", MacOSIntegrationFiles.LaunchAgent(Executable));
-        var agent = Path.Combine(_root, "Library/LaunchAgents/com.filee.app.plist");
+        var agent = Path.Combine(_root, "Library/LaunchAgents/com.fileflow.app.plist");
         Directory.CreateDirectory(Path.GetDirectoryName(agent)!);
         File.CreateSymbolicLink(agent, original);
         var cleanup = new MacOSPortableIntegration(Path.Combine(_root, "Library"));
@@ -159,7 +159,7 @@ public sealed class UnixPortableIntegrationTests : IDisposable
         Assert.True(File.Exists(desktop));
     }
 
-    private string WriteWorkflow(string executable) => Write("Library/Services/Filee.workflow/Contents/document.wflow",
+    private string WriteWorkflow(string executable) => Write("Library/Services/FileFlow.workflow/Contents/document.wflow",
         new XDocument(new XElement("plist", new XElement("dict", new XElement("key", "COMMAND_STRING"),
             new XElement("string", MacOSPortableIntegration.ConversionCommand(executable))))).ToString());
 
