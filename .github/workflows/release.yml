@@ -37,7 +37,7 @@ jobs:
         shell: pwsh
         run: ./build/fetch-fonts.ps1
 
-      - name: Build and test
+      - name: Build solution
         run: |
           dotnet restore Filee.slnx
           dotnet build Filee.slnx -c Release --no-restore
@@ -85,7 +85,7 @@ jobs:
         shell: pwsh
         run: ./build/fetch-engines.ps1 -Only rhwp,pandoc,7zip
 
-      - name: Build and test
+      - name: Build solution
         run: |
           dotnet restore Filee.slnx
           dotnet build Filee.slnx -c Release --no-restore
