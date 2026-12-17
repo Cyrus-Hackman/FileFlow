@@ -45,12 +45,12 @@ jobs:
       - name: Build portable archive
         env:
           PACKAGE_VERSION: ${{ steps.version.outputs.value }}
-        run: ./build/build-portable.ps1 -Runtime linux-x64 -Version "$env:PACKAGE_VERSION" -SkipFonts -RhwpOverride build/.cache/linux-native/linux-x64/rhwp
+        run: pwsh -File ./build/build-portable.ps1 -Runtime linux-x64 -Version "$PACKAGE_VERSION" -SkipFonts -RhwpOverride build/.cache/linux-native/linux-x64/rhwp
 
       - name: Build Debian package
         env:
           PACKAGE_VERSION: ${{ steps.version.outputs.value }}
-        run: ./build/build-deb.ps1 -Runtime linux-x64 -Version "$env:PACKAGE_VERSION"
+        run: pwsh -File ./build/build-deb.ps1 -Runtime linux-x64 -Version "$PACKAGE_VERSION"
 
       - name: Upload Debian package
         uses: actions/upload-artifact@v7
