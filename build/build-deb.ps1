@@ -64,7 +64,8 @@ Maintainer: FileFlow contributors
 Depends: libc6 (>= 2.35), libgcc-s1, libgssapi-krb5-2, libstdc++6, zlib1g, libfontconfig1, libfreetype6, libx11-6, libice6, libsm6, libxrandr2, libxkbcommon0, libxi6, libxtst6, libxt6, libssl3 | libssl3t64, libicu70 | libicu71 | libicu72 | libicu74 | libicu76
 Description: Local-first file conversion and management suite
  FileFlow converts, compresses, organizes and manages files locally.
-"@ | Set-Content -LiteralPath (Join-Path $package 'DEBIAN/control') -Encoding ascii -NoNewline
+
+"@ | Set-Content -LiteralPath (Join-Path $package 'DEBIAN/control') -Encoding ascii
 
     @"
 [Desktop Entry]
