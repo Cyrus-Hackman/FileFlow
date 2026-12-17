@@ -14,7 +14,7 @@ using Avalonia.Platform;
 namespace Filee.App;
 
 /// <summary>
-/// Embedded Noto fonts: <c>fonts:Filee#Noto Sans</c>, <c>#Noto Sans JP</c>, <c>#Noto Sans KR</c>,
+/// Embedded Noto fonts: <c>fonts:FileFlow#Noto Sans</c>, <c>#Noto Sans JP</c>, <c>#Noto Sans KR</c>,
 /// <c>#Noto Sans SC</c>, <c>#Noto Sans Devanagari</c>, <c>#Noto Sans Arabic</c>, <c>#Noto Sans Thai</c>.
 /// <para>
 /// A letter is only matched in the family asked for, so the order of SoftPalette's font chain decides (#1095). Avalonia's
@@ -32,7 +32,7 @@ internal sealed class FileeFontCollection : IFontCollection
     private readonly Lock _lock = new();
     private readonly HashSet<string> _asked = new(StringComparer.OrdinalIgnoreCase);
 
-    internal FileeFontCollection(string key = "fonts:Filee") => _fonts = new ReadFonts(new Uri(key, UriKind.Absolute));
+    internal FileeFontCollection(string key = "fonts:FileFlow") => _fonts = new ReadFonts(new Uri(key, UriKind.Absolute));
 
     public Uri Key => _fonts.Key;
 

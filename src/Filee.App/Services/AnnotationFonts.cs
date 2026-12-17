@@ -11,7 +11,7 @@ namespace Filee.App.Services;
 
 internal static class AnnotationFonts
 {
-    private const string EmbeddedPrefix = "fonts:Filee#";
+    private const string EmbeddedPrefix = "fonts:FileFlow#";
     private const string SystemPrefix = SoftPalette.SystemKey + "#";
 
     private static readonly Lazy<IReadOnlyList<SKTypeface>> Embedded = new(() => LoadEmbedded("-Bold."));

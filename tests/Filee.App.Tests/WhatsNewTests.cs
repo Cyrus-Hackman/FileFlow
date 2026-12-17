@@ -29,13 +29,13 @@ public class WhatsNewTests
     private static readonly Version V2 = new(2, 0, 0);
 
     private static SlideDeck Deck(string version) =>
-        new(SlideDeck.TryParseVersion(version)!, [new Slide("a", new Uri("avares://Filee/a.webp"), "t", "x")]);
+        new(SlideDeck.TryParseVersion(version)!, [new Slide("a", new Uri("avares://FileFlow/a.webp"), "t", "x")]);
 
     /// <summary>
     /// The newest deck Filee ships, the one a current build shows. The tests that need a real deck use it (and the
     /// rules about which deck is due use <see cref="Deck"/>), so a release doesn't send them to a version number.
     /// </summary>
-    private static SlideDeck Newest() => SlideDeck.LoadAll("Filee").Last();
+    private static SlideDeck Newest() => SlideDeck.LoadAll(WhatsNewService.Assembly).Last();
 
     // ───────────────────────── Manifests ─────────────────────────
 
@@ -43,7 +43,7 @@ public class WhatsNewTests
     public void Every_deck_ships_with_its_media_and_texts()
     {
         TestServices.EnsureInitialized("en");
-        var decks = SlideDeck.LoadAll("Filee");
+        var decks = SlideDeck.LoadAll(WhatsNewService.Assembly);
         // Only the newest deck ships, in Assets/WhatsNew/latest/: a release replaces its contents instead of adding a
         // folder.
         Assert.Single(decks);
@@ -55,7 +55,7 @@ public class WhatsNewTests
             foreach (var slide in deck.Slides)
             {
                 Assert.True(AssetLoader.Exists(slide.Media), $"{slide.Media} is missing");
-                Assert.StartsWith("avares://Filee/Assets/WhatsNew/latest/", slide.Media.ToString(), StringComparison.Ordinal);
+                Assert.StartsWith("avares://FileFlow/Assets/WhatsNew/latest/", slide.Media.ToString(), StringComparison.Ordinal);
                 Assert.Contains(slide.TitleKey, english.Keys);
                 Assert.Contains(slide.TextKey, english.Keys);
             }
@@ -86,7 +86,7 @@ public class WhatsNewTests
     [InlineData(null, "crop.webp", 2)]
     public void Localized_media_use_an_exact_variant_and_their_own_poster(string? language, string path, int poster)
     {
-        var folder = new Uri("avares://Filee/Assets/WhatsNew/3.1.0/");
+        var folder = new Uri("avares://FileFlow/Assets/WhatsNew/3.1.0/");
         var deck = SlideDeck.Parse("""
             { "version": "3.1.0", "slides": [
               { "id": "crop", "media": "crop.webp", "poster": 2, "title": "t", "text": "x",
@@ -133,7 +133,7 @@ public class WhatsNewTests
     [Fact]
     public void A_manifest_is_read_leniently_and_safely()
     {
-        var folder = new Uri("avares://Filee/Assets/WhatsNew/3.1.0/");
+        var folder = new Uri("avares://FileFlow/Assets/WhatsNew/3.1.0/");
         var deck = SlideDeck.Parse("""
             {
               // comments and trailing commas are fine
@@ -153,7 +153,7 @@ public class WhatsNewTests
         Assert.Equal(new Version(3, 1, 0), deck.Version);
         Assert.Equal("3.1", deck.DisplayVersion);
         var slide = Assert.Single(deck.Slides);
-        Assert.Equal(new Uri("avares://Filee/Assets/WhatsNew/3.1.0/one.webp"), slide.Media);
+        Assert.Equal(new Uri("avares://FileFlow/Assets/WhatsNew/3.1.0/one.webp"), slide.Media);
         Assert.Equal(("a.title", "a.text"), (slide.TitleKey, slide.TextKey));
         Assert.Equal(12, slide.PosterFrame);
 
