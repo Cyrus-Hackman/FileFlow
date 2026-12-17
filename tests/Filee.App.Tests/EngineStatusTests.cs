@@ -175,7 +175,7 @@ public sealed class EngineStatusTests : IDisposable
 
         state.Status = EnginePackageStatus.Installed;
         Assert.Equal("Ready", state.StatusText);
-        Assert.Equal($"Filee's download · version {state.Version} · {EnginePackageState.FormatBytes(state.Package.InstalledSize)} on disk", state.SourceText);
+        Assert.Equal($"FileFlow's download · version {state.Version} · {EnginePackageState.FormatBytes(state.Package.InstalledSize)} on disk", state.SourceText);
 
         state.OwnCopyFolder = "/opt/homebrew/bin";
         state.FromSystem = true;
@@ -206,7 +206,7 @@ public sealed class EngineStatusTests : IDisposable
         Assert.Equal("Ready", state.StatusText);
         Assert.Equal($"New version {state.Version}", state.UpdateText);
         // The version the card would name is the new one, not the one on disk: it is left out of the source line.
-        Assert.Equal($"Filee's download · {EnginePackageState.FormatBytes(state.Package.InstalledSize)} on disk", state.SourceText);
+        Assert.Equal($"FileFlow's download · {EnginePackageState.FormatBytes(state.Package.InstalledSize)} on disk", state.SourceText);
     }
 
     [AvaloniaFact]
@@ -292,12 +292,12 @@ public sealed class EngineStatusTests : IDisposable
 
         state.Status = EnginePackageStatus.Installed;
         Assert.True(state.HasOtherCopy);
-        Assert.Equal("/Applications/calibre.app · version 9.15 (Filee's download would be removed)", state.OtherCopyText);
+        Assert.Equal("/Applications/calibre.app · version 9.15 (FileFlow's download would be removed)", state.OtherCopyText);
 
         // One that starts without telling its version (an FFmpeg nightly, Upscayl) is offered too.
         state.OtherCopyVersion = null;
         Assert.True(state.HasOtherCopy);
-        Assert.Equal("/Applications/calibre.app (Filee's download would be removed)", state.OtherCopyText);
+        Assert.Equal("/Applications/calibre.app (FileFlow's download would be removed)", state.OtherCopyText);
 
         // One that didn't start (or hasn't been tried yet) isn't: it may not work.
         state.OtherCopyRuns = false;
@@ -436,7 +436,7 @@ public sealed class EngineStatusTests : IDisposable
         Assert.Null(pandoc.CopyVersion);
         Assert.Null(pandoc.OwnCopyFolder);
         Assert.False(pandoc.IsOutdated);
-        Assert.StartsWith("Filee's download", pandoc.SourceText);
+        Assert.StartsWith("FileFlow's download", pandoc.SourceText);
         Assert.Equal(system, pandoc.OtherCopyFolder);
         WaitFor(() => pandoc.HasOtherCopy);
     }
@@ -639,7 +639,7 @@ public sealed class EngineStatusTests : IDisposable
             var button = window.GetVisualDescendants().OfType<Button>()
                 .Single(b => ReferenceEquals(b.DataContext, pandoc) && Equals(b.Content, "Use this one instead"));
             Assert.True(button.IsEffectivelyVisible);
-            var expected = $"Use the copy in {system} and remove Filee's download of {pandoc.Name}? You can download it again later.";
+            var expected = $"Use the copy in {system} and remove FileFlow's download of {pandoc.Name}? You can download it again later.";
 
             // "Cancel" leaves everything as it was.
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -685,7 +685,7 @@ public sealed class EngineStatusTests : IDisposable
                 .Any(t => ReferenceEquals(t.DataContext, pandoc) && t.Text == text && t.IsEffectivelyVisible);
             Assert.False(Shown(pandoc.Sizes));
             bool Offered() => window.GetVisualDescendants().OfType<Button>()
-                .Any(b => ReferenceEquals(b.DataContext, pandoc) && Equals(b.Content, "Install Filee's copy") && b.IsEffectivelyVisible);
+                .Any(b => ReferenceEquals(b.DataContext, pandoc) && Equals(b.Content, "Install FileFlow's copy") && b.IsEffectivelyVisible);
             Assert.False(Offered());
 
             _systemVersion = new Version(1, 0);
